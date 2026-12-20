@@ -112,10 +112,10 @@ Bridge 启动后，将以下地址替换为本机 HPU 的地址。
 ```bash
 .venv/bin/python scripts/analyze_mcap.py recordings/*5d0c.mcap
 
-PYTHONPATH=.:Ora .venv/bin/python -m pytest -q tests
+MUJOCO_GL=egl PYTHONPATH=.:Ora .venv/bin/python -m pytest -q tests
 ```
 
-当前版本在配套电脑上运行上述测试的结果为 143 项通过、3 项失败。失败项位于 `test_camera_align.py` 和 `test_g1_pose_helper.py`，涉及姿态配置的旧预期值，详见实验复盘。
+当前版本在配套电脑上运行上述测试的结果为 **146 项全部通过**（0 失败、0 跳过）。配置和姿态测试以真机工位的 JSON 标定参数为预期值，并验证姿态目标符合关节限位及只读模式零写入。
 
 已完成仿真、真机只读接入及桌面抓放实验。抓取精度、Track 1/Track 2 对照和实机安全链仍在持续验证，现有记录包含失败和人工介入的案例。
 

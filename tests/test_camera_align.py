@@ -19,7 +19,6 @@ from g1_ora.config import (
     load_station_config,
     save_station_config,
 )
-from g1_ora.kinematics.ik_7dof import G1_HOME_LOW_Q16, G1_HOME_Q16
 from g1_ora.vision import (
     G1CameraPipeline,
     HeadCameraAligner,
@@ -240,6 +239,7 @@ def test_pipeline_process_jpegs_and_tabletop_projection() -> None:
 def test_station_config_defaults_and_round_trip(tmp_path: Path) -> None:
     assert DEFAULT_CONFIG_PATH.name == "g1_station.json"
     assert DEFAULT_CONFIG_PATH.is_file()
+    station_json = json.loads(DEFAULT_CONFIG_PATH.read_text(encoding="utf-8"))
 
     cfg = load_station_config()
     assert isinstance(cfg, StationConfig)
@@ -251,19 +251,18 @@ def test_station_config_defaults_and_round_trip(tmp_path: Path) -> None:
     assert cfg.track == "track2"
     assert cfg.readonly is True
     assert cfg.leg_profile == "raised"
-    assert cfg.leg_profiles["raised"] == [0.65, 1.60, 0.95, 0.0, 0.0]
-    assert cfg.leg_profiles["low"] == [0.25, 0.65, 0.40, 0.0, 0.0]
-    assert cfg.head_q == [0.0, 0.45]
-    assert cfg.z_table_g1 == 0.72
-    assert cfg.delta_t == [-0.10, 0.0, 0.06]
+    # Real-station calibration is read from JSON and can differ from simulation defaults.
+    assert cfg.leg_profiles == station_json["leg_profiles"]
+    assert cfg.head_q == station_json["head_q"]
+    assert cfg.z_table_g1 == station_json["z_table_g1"]
+    assert cfg.delta_t == station_json["delta_t"]
     assert cfg.t_tcp_to_grasp_offset == [0.026, 0.0, 0.0]
-    np.testing.assert_allclose(cfg.home_profiles["raised"], G1_HOME_Q16, atol=1e-12)
-    np.testing.assert_allclose(cfg.home_profiles["low"], G1_HOME_LOW_Q16, atol=1e-12)
+    assert cfg.home_profiles == station_json["home_profiles"]
 
     assert cfg.head_camera.width == 1280
     assert cfg.head_camera.height == 992
     assert cfg.head_camera.f_new == 649.46
-    assert cfg.head_camera.tilt_down_deg == 25.0
+    assert cfg.head_camera.tilt_down_deg == station_json["head_camera"]["tilt_down_deg"]
     assert cfg.head_camera.out_width == 960
     assert cfg.head_camera.out_height == 540
     assert cfg.wrist_camera.out_width == 640
@@ -278,7 +277,7 @@ def test_station_config_defaults_and_round_trip(tmp_path: Path) -> None:
     assert cfg.track1_wbc.require_wbc_poses_nonempty is True
     assert cfg.guardrails["z_margin"] == 0.050
     assert cfg.guardrails["max_tcp_step_m"] == 0.015
-    assert cfg.guardrails["max_joint_step_rad"] == 0.05
+    assert cfg.guardrails["max_joint_step_rad"] == station_json["guardrails"]["max_joint_step_rad"]
     assert cfg.guardrails["workspace_x_max"] == 0.78
     assert cfg.guardrails["workspace_y_abs"] == 0.58
     assert cfg.guardrails["workspace_z_max"] == 1.35

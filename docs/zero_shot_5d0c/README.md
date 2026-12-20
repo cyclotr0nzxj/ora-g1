@@ -63,7 +63,7 @@ k=22 末行原始目标 Z=666.0 mm，裁至 790.0 mm 后，规划反算仅 760.2
 - [逐行数据](left_arm.csv)中的 `obs` 为输入帧状态，`raw` 为解码后的模型目标，`guarded` 为离线应用 tabletop 护栏，`plan` 为录制的规划关节经 FK 反算。空白收敛列表示不在复算窗口。距离单位 mm。首块缺完整起始关节，用配置 Home 初始化。上游 [Ora 控制器](https://github.com/amazon-far/Ora/blob/a5a61e684e6cfc5e9ae503f6fc1ee1f8a7e2f3da/ora/robot/controllers.py#L188)与 [G1 解码](../../g1_ora/kinematics/frame_align.py#L193)均使用同一观测锚点、世界系增量、左乘旋转和绝对闭合度。
 - `/action.position` 虽有 14 个关节名，实际每行有 16 个值。观测 q 缺两侧 J7，因此用不随自身转角改变的 J7 轴心，将两臂前 6 轴的名义 FK 与 20 维状态中的位姿配准。拟合误差 <0.0001 mm 仅代表内部数学一致性，不能验证物理标定。
 - [离线脚本](replay.py)只使用本地数据和内存 Mock。[复算输出](results.txt)中的桥接日志行号依据此次读取的完整快照。目录下仅保留摘录，原日志仍在 HPU。复算时可附加 `--bridge-log` 指向本地原日志副本，`--csv` 仅新建文件。
-- 仓库 `tests/` 的 146 项测试分两批运行，143 通过，3 项断言仍预期旧的腿姿或头姿，见 [相机配置测试](../../tests/test_camera_align.py#L254)和[位姿测试](../../tests/test_g1_pose_helper.py#L240)。[IK 网格测试](../../tests/test_ik_7dof.py#L338)使用旧默认腿姿和垂直抓取，不能覆盖这次轨迹。应添加按当前工位与录制姿态的回归测试。
+- 本次复盘时，仓库 `tests/` 的 146 项测试分两批运行，143 通过，3 项断言仍预期旧的腿姿或头姿。后续已将[相机配置测试](../../tests/test_camera_align.py#L239)和[位姿测试](../../tests/test_g1_pose_helper.py#L223)的预期值与真机配置同步，全量 146 项测试通过。[IK 网格测试](../../tests/test_ik_7dof.py#L338)使用旧默认腿姿和垂直抓取，不能覆盖这次轨迹。应添加按当前工位与录制姿态的回归测试。
 
 从仓库根目录运行，依赖现有虚拟环境和本机 G1 MJCF。
 

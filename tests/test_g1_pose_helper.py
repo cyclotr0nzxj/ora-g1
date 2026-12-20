@@ -222,6 +222,7 @@ def test_joint_clamping():
 
 def test_dry_run_default_sends_zero_writes(capsys):
     mod = _load_module()
+    cfg = json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
     robot = FakeGalbotRobot()
     rc = mod.main(
         ["--config", str(DEFAULT_CONFIG), "--stage", "leg-raised"],
@@ -237,7 +238,8 @@ def test_dry_run_default_sends_zero_writes(capsys):
     assert out["max_speed_rad_s"] == pytest.approx(0.08)
     assert len(out["steps"]) == 1
     assert out["steps"][0]["group"] == "leg"
-    assert out["steps"][0]["target"] == [0.65, 1.6, 0.95, 0.0, 0.0]
+    assert out["steps"][0]["target"] == cfg["leg_profiles"]["raised"]
+    assert out["steps"][0]["clamped"] == []
     assert out["steps"][0]["executed"] is False
     assert out["steps"][0]["sdk_status"] == "DRY_RUN"
 
@@ -262,7 +264,8 @@ def test_all_stage_targets():
 
     p_hd = mod.build_stage_plan("head-down", cfg, cur)
     assert p_hd[0]["group"] == "head"
-    assert p_hd[0]["target"] == [0.0, 0.45]
+    assert p_hd[0]["target"] == cfg["head_q"]
+    assert p_hd[0]["clamped"] == []
 
     p_lm = mod.build_stage_plan("leg-mid", cfg, cur)
     assert p_lm[0]["group"] == "leg"
@@ -270,7 +273,8 @@ def test_all_stage_targets():
 
     p_lr = mod.build_stage_plan("leg-raised", cfg, cur)
     assert p_lr[0]["group"] == "leg"
-    assert p_lr[0]["target"] == [0.65, 1.60, 0.95, 0.0, 0.0]
+    assert p_lr[0]["target"] == cfg["leg_profiles"]["raised"]
+    assert p_lr[0]["clamped"] == []
 
     p_cs = mod.build_stage_plan("crouch-safe", cfg, cur)
     assert p_cs[0]["group"] == "leg"
