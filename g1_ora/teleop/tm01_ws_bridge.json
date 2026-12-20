@@ -1,0 +1,39 @@
+{
+  "log_level": 2,
+  "pub_embosa": [],
+  "bridges": [
+    {
+      "ws_server": {
+        "ip": "127.0.0.1",
+        "port": 10800,
+        "buffer_MB": 16
+      },
+      "sub_embosa": [
+        {
+          "topic": "singorix_omnilink/scaled_device_robot_data",
+          "type": "galbot.singorix_proto.SingoriXSensor",
+          "frame_stride": 1
+        }
+      ]
+    },
+    {
+      "ws_server": {
+        "ip": "127.0.0.1",
+        "port": 10900,
+        "buffer_MB": 16
+      },
+      "sub_embosa": [
+        {
+          "topic": "singorix_omnilink/joy",
+          "type": "galbot.sensor_proto.Joy",
+          "frame_stride": 1
+        },
+        {
+          "topic": "singorix_omnilink/states",
+          "type": "galbot.sensor_proto.Joy",
+          "frame_stride": 1
+        }
+      ]
+    }
+  ]
+}

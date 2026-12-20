@@ -1,0 +1,32 @@
+c2df ['put the brown bear on the plate']
+network+overhead and policy roundtrip p50 (ms): 350.8642899997834 632.7582580000001
+rows, XY>20 mm, among these J5/6/7 near limit, all three near limit, fit residual (m): 550 38 38 0 6.37e-08
+8adb ['put the brown bear on the plate']
+network+overhead and policy roundtrip p50 (ms): 356.3155899999017 635.10634
+rows, XY>20 mm, among these J5/6/7 near limit, all three near limit, fit residual (m): 90 9 9 5 5.95e-08
+5d0c ['put the brown bear on the table']
+network+overhead and policy roundtrip p50 (ms): 118.02914899973183 396.771271
+rows, XY>20 mm, among these J5/6/7 near limit, all three near limit, fit residual (m): 475 83 83 60 6.82e-08
+max left IK replay difference k=7..30 (rad): 3.253764324639974e-08
+left IK chunks with failed rows: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+position probe: step (rad), successes, worst mm/deg, min finger mm: 0.12 85 6.27115295596643e-08 11.824968388602166 756.8446023886003
+position probe: step (rad), successes, worst mm/deg, min finger mm: 0.07 84 7.262951400677038 11.824968388890934 756.844602414042
+unchanged samples, first/last s, left grip: 796 21.299111422 47.799077961 0.32788795232772827
+chunks marked done in this interval: 38
+first >=.99 command, feedback (s): 23.465767693 49.032412543
+underflows start/end/delta per chunk: 5 20 0.15789473684210525
+receipt_s to playback p50/p90 (ms): [693.439552 729.475096]
+submitted_s to playback p50/p90 (ms): [252.448255 290.458417]
+bridge FAULT count, first/last line: 796 [143303] [145811]
+[bridge] SDK_STATUS op=cmd_joints res={'status': 'FAULT'}
+mock reply ok, held, faults: True False {}
+[bridge] SDK_STATUS op=cmd_joints res={'status': 'FAULT'}
+mock reply ok, held, faults: True False {}
+left {'side': 'left', 'g1_cam_to_grasp_cm': 21.093, 'yam_cam_to_grasp_cm': 11.964, 'baseline_cm': 12.959, 'optical_axis_tilt_diff_deg': 44.9, 'grasp_uv_g1': (320.0, 259.6), 'grasp_uv_yam': (315.38, 194.29)}
+left_f1.npz hole ratio 0.72099
+left_f2.npz hole ratio 0.73142
+left_f3.npz hole ratio 0.72342
+right {'side': 'right', 'g1_cam_to_grasp_cm': 21.093, 'yam_cam_to_grasp_cm': 11.964, 'baseline_cm': 12.959, 'optical_axis_tilt_diff_deg': 44.9, 'grasp_uv_g1': (320.0, 259.6), 'grasp_uv_yam': (315.38, 194.29)}
+right_f1.npz hole ratio 0.73572
+right_f2.npz hole ratio 0.72649
+right_f3.npz hole ratio 0.72605

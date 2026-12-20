@@ -1,0 +1,17 @@
+# Companion PC dependencies, based on the existing Python 3.12 environment.
+numpy==2.5.5
+scipy==1.18.1
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+mujoco==4.2.0
+mink==1.4.0
+daqp==0.12.1
+trimesh==5.2.5
+viser==1.1.1
+msgpack==1.1.2
+websockets==16.1.1
+mcap==1.7.0
+mcap-protobuf-support==0.6.0
+foxglove-schemas-protobuf==0.4.0
+av==19.1.0
+pytest==9.2.0

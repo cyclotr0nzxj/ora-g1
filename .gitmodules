@@ -1,0 +1,3 @@
+[submodule "Ora"]
+	path = Ora
+	url = https://github.com/amazon-far/Ora.git

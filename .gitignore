@@ -1,0 +1,34 @@
+# Python environments and build output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Local credentials and configuration overrides
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Runtime output and downloaded model weights
+.cache/
+/logs/
+/models/
+*.pid
+*.log
+!docs/zero_shot_5d0c/bridge_excerpt.log
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store

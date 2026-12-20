@@ -1,0 +1,3 @@
+11 HPU_BRIDGE_SAFETY z_table=0.750 z_margin=0.040 z_floor=0.790 max_tcp_step_m=0.015 max_joint_step_rad=0.080 min_inter_arm_dist=0.080
+143303 [bridge] SDK_STATUS op=cmd_joints res={'status': 'FAULT'}
+145811 [bridge] SDK_STATUS op=cmd_joints res={'status': 'FAULT'}
