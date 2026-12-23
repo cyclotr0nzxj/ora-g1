@@ -1,0 +1,22 @@
+Reconstructed leg pose [0.9008302736127969, 2.1784925703358486, 1.2806463544051996, -0.0013542202209823678, -0.0025167123613042217]
+First live-path rejection 22 {'k': 22, 'candidate_max_xy_mm': np.float64(8.575925386047772e-09), 'candidate_max_xyz_mm': 0.052707704766424446, 'candidate_max_angle_deg': np.float64(12.222533363886642), 'candidate_min_finger_mm': 765.4788224097823, 'fallback': 5, 'candidate_converged': False, 'accepted': False, 'reason': 'Track 2 IK guardrail: unconverged (0.1 mm, 12.2 deg)', 'replay_ms': 52.42997799359728}
+Accepted isolated/continuous chunks 85 / 95
+k7..first rejection exclusive max candidate XY (mm) 1.6921665049474832
+k7..first rejection exclusive min candidate finger (mm) 762.0736510355018
+30 Hz mock prefix: completed, ticks, min finger mm, fault 22 462 762.0497364187631 None
+Prefix playback result {'completed': 22, 'ticks': 462, 'min_finger_mm': 762.0497364187631, 'fault': None}
+k7..23 max XY (mm) 7.324875324882502
+k7..23 min finger (mm) 757.3761876686043
+k7..23 min original finger (mm) 731.177326
+Torso probe [0.90083, 2.17849, 1.28065, -0.00135, -0.00252] first rejection 22 Track 2 IK guardrail: unconverged (0.1 mm, 12.2 deg)
+30 Hz mock prefix: completed, ticks, min finger mm, fault 22 462 762.0497364187631 None
+Torso candidate prefix 22 max orientation deg 11.475707404029624 playback {'completed': 22, 'ticks': 462, 'min_finger_mm': 762.0497364187631, 'fault': None}
+Torso probe [0.87083, 2.11849, 1.25065, -0.00135, -0.00252] first rejection 21 Track 2 IK guardrail: unconverged (0.1 mm, 12.1 deg)
+30 Hz mock prefix: completed, ticks, min finger mm, fault 21 443 762.2328480505645 None
+Torso candidate prefix 21 max orientation deg 10.51348059432702 playback {'completed': 21, 'ticks': 443, 'min_finger_mm': 762.2328480505645, 'fault': None}
+Torso probe [0.91333, 2.20349, 1.29315, -0.00135, -0.00252] all chunks accepted
+30 Hz mock prefix: completed, ticks, min finger mm, fault 95 1980 761.9750325884671 None
+Torso candidate prefix 95 max orientation deg 11.963275169766566 playback {'completed': 95, 'ticks': 1980, 'min_finger_mm': 761.9750325884671, 'fault': None}
+[bridge] SDK_STATUS wall_s=1797779862.938335 monotonic_s=127557.021567 cmd_joints SDK result: {'status': 'FAULT'}
+[bridge] REJECT op=cmd_joints held=True faults={'sdk_cmd_joints': "cmd_joints SDK result: {'status': 'FAULT'}", 'hold_error': "RuntimeError: hold SDK result: {'status': 'FAULT'}"}
+FAULT injection {'op': 'cmd_joints', 'ok': False, 'error': "cmd_joints SDK result: {'status': 'FAULT'}", 'held': True, 'faults': {'sdk_cmd_joints': "cmd_joints SDK result: {'status': 'FAULT'}", 'hold_error': "RuntimeError: hold SDK result: {'status': 'FAULT'}"}, 'result': {'status': 'FAULT'}} subsequent SDK writes: 0

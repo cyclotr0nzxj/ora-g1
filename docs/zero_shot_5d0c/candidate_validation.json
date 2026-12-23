@@ -1,0 +1,3562 @@
+[
+  {
+    "record": "bbc3",
+    "profile": "recorded",
+    "recorded_actions": 154,
+    "replayable": 153,
+    "missing_anchor_cutoff": true,
+    "planned": 153,
+    "planner_rejection": null,
+    "max_position_mm": 1.7358217078155118,
+    "max_orientation_deg": 9.19786358760407,
+    "fixed_mesh": {
+      "mm": -86.16365726091126,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 7010,
+      "violating_segments": 746,
+      "first": {
+        "k": 3,
+        "row": 4,
+        "reason": "same_arm: 0.94 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 4,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.5120823628735435,
+        "pair": [
+          "left_arm_link5_collision_2",
+          "left_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.599,
+          "pair": [
+            "left_arm_link5_collision_2",
+            "left_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 14.618,
+          "pair": [
+            "left_wrist_camera_link_collision",
+            "right_gripper_l_finger_link_collision_0"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.425,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": -0.023,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "left_gripper_l_finger_link_collision_1"
+          ]
+        },
+        "table_z": {
+          "mm": 763.508,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 3,
+        "ticks": 98,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 97,
+          "k": 3,
+          "time_s": 13.617,
+          "reason": "same_arm: 0.94 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.944,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.425,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_l_knuckle_link_collision_2",
+              "right_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 923.412,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 818,
+        "peak_tracking_rad": 0.10256079970108045,
+        "peak_measured_speed_rad_s": 2.040000000000002
+      },
+      "2": {
+        "completed": 1,
+        "ticks": 42,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 41,
+          "k": 1,
+          "time_s": 11.75,
+          "reason": "same_arm: 0.99 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_2)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.994,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.52,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_l_knuckle_link_collision_2",
+              "left_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 992.569,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 466,
+        "peak_tracking_rad": 0.1735248800559961,
+        "peak_measured_speed_rad_s": 1.5363151448241874
+      }
+    },
+    "elapsed_s": 15.91
+  },
+  {
+    "record": "bbc3",
+    "profile": "candidate",
+    "recorded_actions": 154,
+    "replayable": 153,
+    "missing_anchor_cutoff": true,
+    "planned": 153,
+    "planner_rejection": null,
+    "max_position_mm": 1.708125553716271,
+    "max_orientation_deg": 8.88854713330554,
+    "fixed_mesh": {
+      "mm": -86.16365726091102,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 7018,
+      "violating_segments": 747,
+      "first": {
+        "k": 3,
+        "row": 3,
+        "reason": "same_arm: 0.96 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 4,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.5845771456304415,
+        "pair": [
+          "left_arm_link5_collision_2",
+          "left_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.598,
+          "pair": [
+            "left_arm_link5_collision_2",
+            "left_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 14.277,
+          "pair": [
+            "left_wrist_camera_link_collision",
+            "right_gripper_l_finger_link_collision_0"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.42,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": -0.023,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "left_gripper_l_finger_link_collision_1"
+          ]
+        },
+        "table_z": {
+          "mm": 763.497,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 0,
+        "ticks": 38,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 37,
+          "k": 1,
+          "time_s": 11.617,
+          "reason": "same_arm: 1.00 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_2)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.995,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.52,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_r_knuckle_link_collision_2",
+              "right_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 992.574,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 330,
+        "peak_tracking_rad": 0.05101245955589051,
+        "peak_measured_speed_rad_s": 1.5303737866767153
+      },
+      "2": {
+        "completed": 1,
+        "ticks": 41,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 40,
+          "k": 1,
+          "time_s": 11.717,
+          "reason": "same_arm: 1.00 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_2)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.996,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.52,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_r_knuckle_link_collision_2",
+              "right_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 992.574,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 454,
+        "peak_tracking_rad": 0.1729555427158871,
+        "peak_measured_speed_rad_s": 1.5303737866767153
+      }
+    },
+    "elapsed_s": 15.5
+  },
+  {
+    "record": "0dea",
+    "profile": "recorded",
+    "recorded_actions": 95,
+    "replayable": 95,
+    "missing_anchor_cutoff": false,
+    "planned": 64,
+    "planner_rejection": {
+      "k": 64,
+      "reason": "Track 2 IK guardrail: unconverged (0.1 mm, 18.7 deg)"
+    },
+    "max_position_mm": 1.8583917306797544,
+    "max_orientation_deg": 11.364281841624917,
+    "fixed_mesh": {
+      "mm": -86.16365726091136,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 3620,
+      "violating_segments": 215,
+      "first": {
+        "k": 3,
+        "row": 0,
+        "reason": "same_arm: 0.99 mm < 1.00 mm (right_arm_link5_collision_1 / right_arm_link7_collision_2)"
+      },
+      "first_penetration": {
+        "k": 5,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.7023092120616721,
+        "pair": [
+          "right_arm_link5_collision_2",
+          "right_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.602,
+          "pair": [
+            "right_arm_link5_collision_2",
+            "right_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 12.212,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "right_gripper_l_knuckle_link_collision_1"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.416,
+          "pair": [
+            "torso_base_link_collision_0",
+            "right_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.004,
+          "pair": [
+            "right_gripper_r_finger_link_collision_1",
+            "right_gripper_l_finger_link_collision_1"
+          ]
+        },
+        "table_z": {
+          "mm": 756.603,
+          "pair": [
+            "right_gripper_l_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 2,
+        "ticks": 80,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 79,
+          "k": 2,
+          "time_s": 10.491,
+          "reason": "same_arm: 0.99 mm < 1.00 mm (right_arm_link5_collision_1 / right_arm_link7_collision_2)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.987,
+            "pair": [
+              "right_arm_link5_collision_1",
+              "right_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.473,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_r_knuckle_link_collision_2",
+              "right_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 956.983,
+            "pair": [
+              "right_gripper_r_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 676,
+        "peak_tracking_rad": 0.1462976127289235,
+        "peak_measured_speed_rad_s": 2.040000000000002
+      },
+      "2": {
+        "completed": 2,
+        "ticks": 80,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 79,
+          "k": 2,
+          "time_s": 10.491,
+          "reason": "same_arm: 0.99 mm < 1.00 mm (right_arm_link5_collision_1 / right_arm_link7_collision_2)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.987,
+            "pair": [
+              "right_arm_link5_collision_1",
+              "right_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.473,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_r_knuckle_link_collision_2",
+              "right_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 956.98,
+            "pair": [
+              "right_gripper_r_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1002,
+        "peak_tracking_rad": 0.2822976127289236,
+        "peak_measured_speed_rad_s": 1.716790998824591
+      }
+    },
+    "elapsed_s": 8.81
+  },
+  {
+    "record": "0dea",
+    "profile": "candidate",
+    "recorded_actions": 95,
+    "replayable": 95,
+    "missing_anchor_cutoff": false,
+    "planned": 64,
+    "planner_rejection": {
+      "k": 64,
+      "reason": "Track 2 IK guardrail: unconverged (0.1 mm, 18.8 deg)"
+    },
+    "max_position_mm": 1.8418940232488632,
+    "max_orientation_deg": 11.376563093479016,
+    "fixed_mesh": {
+      "mm": -86.16365726091102,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 3640,
+      "violating_segments": 220,
+      "first": {
+        "k": 3,
+        "row": 0,
+        "reason": "same_arm: 0.99 mm < 1.00 mm (right_arm_link5_collision_1 / right_arm_link7_collision_2)"
+      },
+      "first_penetration": {
+        "k": 5,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.6999247169005595,
+        "pair": [
+          "right_arm_link5_collision_2",
+          "right_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.603,
+          "pair": [
+            "right_arm_link5_collision_2",
+            "right_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 12.296,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "right_gripper_l_knuckle_link_collision_1"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.409,
+          "pair": [
+            "torso_base_link_collision_0",
+            "right_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.004,
+          "pair": [
+            "right_gripper_r_finger_link_collision_1",
+            "right_gripper_l_finger_link_collision_1"
+          ]
+        },
+        "table_z": {
+          "mm": 756.659,
+          "pair": [
+            "right_gripper_l_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 2,
+        "ticks": 79,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 78,
+          "k": 2,
+          "time_s": 10.458,
+          "reason": "same_arm: 0.99 mm < 1.00 mm (right_arm_link5_collision_1 / right_arm_link7_collision_2)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.99,
+            "pair": [
+              "right_arm_link5_collision_1",
+              "right_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.471,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_l_knuckle_link_collision_2",
+              "right_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 957.579,
+            "pair": [
+              "right_gripper_r_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 648,
+        "peak_tracking_rad": 0.21446477852397305,
+        "peak_measured_speed_rad_s": 2.040000000000002
+      },
+      "2": {
+        "completed": 2,
+        "ticks": 79,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 78,
+          "k": 2,
+          "time_s": 10.458,
+          "reason": "same_arm: 0.99 mm < 1.00 mm (right_arm_link5_collision_1 / right_arm_link7_collision_2)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.99,
+            "pair": [
+              "right_arm_link5_collision_1",
+              "right_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.471,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_r_knuckle_link_collision_2",
+              "right_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 957.577,
+            "pair": [
+              "right_gripper_r_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 982,
+        "peak_tracking_rad": 0.29476317260497953,
+        "peak_measured_speed_rad_s": 2.040000000000002
+      }
+    },
+    "elapsed_s": 8.83
+  },
+  {
+    "record": "bb71",
+    "profile": "recorded",
+    "recorded_actions": 117,
+    "replayable": 116,
+    "missing_anchor_cutoff": true,
+    "planned": 27,
+    "planner_rejection": {
+      "k": 27,
+      "reason": "Track 2 IK guardrail: unconverged (0.1 mm, 15.0 deg)"
+    },
+    "max_position_mm": 0.9943522258340756,
+    "max_orientation_deg": 9.29763327488706,
+    "fixed_mesh": {
+      "mm": -86.16365726091122,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 1698,
+      "violating_segments": 114,
+      "first": {
+        "k": 4,
+        "row": 1,
+        "reason": "same_arm: 0.93 mm < 1.00 mm (right_arm_link5_collision_2 / right_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 4,
+        "row": 4,
+        "kind": "same_arm",
+        "mm": -0.0329730368246146,
+        "pair": [
+          "right_arm_link5_collision_2",
+          "right_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.601,
+          "pair": [
+            "right_arm_link5_collision_2",
+            "right_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.395,
+          "pair": [
+            "torso_base_link_collision_0",
+            "right_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": -0.012,
+          "pair": [
+            "right_gripper_r_finger_link_collision_1",
+            "right_gripper_l_finger_link_collision_1"
+          ]
+        },
+        "table_z": {
+          "mm": 770.814,
+          "pair": [
+            "right_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 4,
+        "ticks": 188,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 187,
+          "k": 4,
+          "time_s": 25.12,
+          "reason": "same_arm: 0.93 mm < 1.00 mm (right_arm_link5_collision_2 / right_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.933,
+            "pair": [
+              "right_arm_link5_collision_2",
+              "right_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.393,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_l_knuckle_link_collision_2",
+              "left_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 877.082,
+            "pair": [
+              "right_gripper_r_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1094,
+        "peak_tracking_rad": 0.0935621804850646,
+        "peak_measured_speed_rad_s": 2.040000000000002
+      },
+      "2": {
+        "completed": 4,
+        "ticks": 188,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 187,
+          "k": 4,
+          "time_s": 25.12,
+          "reason": "same_arm: 0.99 mm < 1.00 mm (right_arm_link5_collision_2 / right_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.987,
+            "pair": [
+              "right_arm_link5_collision_2",
+              "right_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.393,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_l_knuckle_link_collision_2",
+              "right_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 877.524,
+            "pair": [
+              "right_gripper_r_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1538,
+        "peak_tracking_rad": 0.2549424320006479,
+        "peak_measured_speed_rad_s": 2.040000000000002
+      }
+    },
+    "elapsed_s": 6.07
+  },
+  {
+    "record": "bb71",
+    "profile": "candidate",
+    "recorded_actions": 117,
+    "replayable": 116,
+    "missing_anchor_cutoff": true,
+    "planned": 27,
+    "planner_rejection": {
+      "k": 27,
+      "reason": "Track 2 IK guardrail: unconverged (0.1 mm, 15.0 deg)"
+    },
+    "max_position_mm": 0.990602757780902,
+    "max_orientation_deg": 9.258471036487617,
+    "fixed_mesh": {
+      "mm": -86.16365726091102,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 1698,
+      "violating_segments": 114,
+      "first": {
+        "k": 4,
+        "row": 1,
+        "reason": "same_arm: 1.00 mm < 1.00 mm (right_arm_link5_collision_2 / right_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 5,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.9986838012288255,
+        "pair": [
+          "right_arm_link5_collision_2",
+          "right_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.603,
+          "pair": [
+            "right_arm_link5_collision_2",
+            "right_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.389,
+          "pair": [
+            "torso_base_link_collision_0",
+            "right_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": -0.012,
+          "pair": [
+            "right_gripper_r_finger_link_collision_1",
+            "right_gripper_l_finger_link_collision_1"
+          ]
+        },
+        "table_z": {
+          "mm": 770.822,
+          "pair": [
+            "right_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 4,
+        "ticks": 188,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 187,
+          "k": 4,
+          "time_s": 25.12,
+          "reason": "same_arm: 1.00 mm < 1.00 mm (right_arm_link5_collision_2 / right_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.996,
+            "pair": [
+              "right_arm_link5_collision_2",
+              "right_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.386,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_l_knuckle_link_collision_2",
+              "right_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 877.09,
+            "pair": [
+              "right_gripper_r_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1088,
+        "peak_tracking_rad": 0.09451734121143929,
+        "peak_measured_speed_rad_s": 2.040000000000002
+      },
+      "2": {
+        "completed": 4,
+        "ticks": 189,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 188,
+          "k": 4,
+          "time_s": 25.153,
+          "reason": "same_arm: 0.90 mm < 1.00 mm (right_arm_link5_collision_2 / right_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.902,
+            "pair": [
+              "right_arm_link5_collision_2",
+              "right_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.385,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_l_knuckle_link_collision_2",
+              "right_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 875.448,
+            "pair": [
+              "right_gripper_r_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1544,
+        "peak_tracking_rad": 0.2560220547931329,
+        "peak_measured_speed_rad_s": 2.040000000000002
+      }
+    },
+    "elapsed_s": 6.63
+  },
+  {
+    "record": "5219",
+    "profile": "recorded",
+    "recorded_actions": 4,
+    "replayable": 4,
+    "missing_anchor_cutoff": false,
+    "planned": 4,
+    "planner_rejection": null,
+    "max_position_mm": 0.814517785056997,
+    "max_orientation_deg": 0.07375863612103531,
+    "fixed_mesh": {
+      "mm": -86.16365726091112,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 348,
+      "violating_segments": 10,
+      "first": {
+        "k": 0,
+        "row": 0,
+        "reason": "same_arm: 1.00 mm < 1.00 mm (right_arm_link5_collision_1 / right_arm_link7_collision_2)"
+      },
+      "first_penetration": {
+        "k": 1,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.22765342113523873,
+        "pair": [
+          "right_arm_link5_collision_2",
+          "right_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -0.9,
+          "pair": [
+            "right_arm_link5_collision_2",
+            "right_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.404,
+          "pair": [
+            "torso_base_link_collision_0",
+            "right_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "left_gripper_r_knuckle_link_collision_2",
+            "left_gripper_r_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 857.621,
+          "pair": [
+            "right_gripper_l_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 0,
+        "ticks": 11,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 10,
+          "k": null,
+          "time_s": 12.907,
+          "reason": "same_arm: 1.00 mm < 1.00 mm (right_arm_link5_collision_1 / right_arm_link7_collision_2)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.998,
+            "pair": [
+              "right_arm_link5_collision_1",
+              "right_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.529,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 1006.384,
+            "pair": [
+              "right_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 82,
+        "peak_tracking_rad": 0.02392553089461069,
+        "peak_measured_speed_rad_s": 0.7177659268383207
+      },
+      "2": {
+        "completed": 0,
+        "ticks": 12,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 11,
+          "k": null,
+          "time_s": 12.94,
+          "reason": "same_arm: 1.00 mm < 1.00 mm (right_arm_link5_collision_1 / right_arm_link7_collision_2)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.999,
+            "pair": [
+              "right_arm_link5_collision_1",
+              "right_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.529,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 1006.378,
+            "pair": [
+              "right_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 138,
+        "peak_tracking_rad": 0.07057816397801542,
+        "peak_measured_speed_rad_s": 0.6856555575026735
+      }
+    },
+    "elapsed_s": 0.77
+  },
+  {
+    "record": "5219",
+    "profile": "candidate",
+    "recorded_actions": 4,
+    "replayable": 4,
+    "missing_anchor_cutoff": false,
+    "planned": 4,
+    "planner_rejection": null,
+    "max_position_mm": 0.8183042379854738,
+    "max_orientation_deg": 0.07328833640089942,
+    "fixed_mesh": {
+      "mm": -86.16365726091102,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 340,
+      "violating_segments": 13,
+      "first": {
+        "k": 0,
+        "row": 0,
+        "reason": "same_arm: 0.99 mm < 1.00 mm (right_arm_link5_collision_1 / right_arm_link7_collision_2)"
+      },
+      "first_penetration": {
+        "k": 1,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.29343229407528343,
+        "pair": [
+          "right_arm_link5_collision_2",
+          "right_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -0.961,
+          "pair": [
+            "right_arm_link5_collision_2",
+            "right_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.395,
+          "pair": [
+            "torso_base_link_collision_0",
+            "right_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "left_gripper_r_knuckle_link_collision_2",
+            "left_gripper_r_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 857.629,
+          "pair": [
+            "right_gripper_l_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 0,
+        "ticks": 12,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 11,
+          "k": null,
+          "time_s": 12.94,
+          "reason": "same_arm: 1.00 mm < 1.00 mm (right_arm_link5_collision_1 / right_arm_link7_collision_2)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.998,
+            "pair": [
+              "right_arm_link5_collision_1",
+              "right_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.529,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_l_knuckle_link_collision_2",
+              "right_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 1007.504,
+            "pair": [
+              "right_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 90,
+        "peak_tracking_rad": 0.023709961146463066,
+        "peak_measured_speed_rad_s": 0.711298834393892
+      },
+      "2": {
+        "completed": 0,
+        "ticks": 12,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 11,
+          "k": null,
+          "time_s": 12.94,
+          "reason": "same_arm: 1.00 mm < 1.00 mm (right_arm_link5_collision_1 / right_arm_link7_collision_2)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.999,
+            "pair": [
+              "right_arm_link5_collision_1",
+              "right_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.529,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_l_knuckle_link_collision_2",
+              "right_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 1007.504,
+            "pair": [
+              "right_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 138,
+        "peak_tracking_rad": 0.06991597922804504,
+        "peak_measured_speed_rad_s": 0.6822013462805199
+      }
+    },
+    "elapsed_s": 0.78
+  },
+  {
+    "record": "27bc",
+    "profile": "recorded",
+    "recorded_actions": 2,
+    "replayable": 2,
+    "missing_anchor_cutoff": false,
+    "planned": 2,
+    "planner_rejection": null,
+    "max_position_mm": 0.7067610631711646,
+    "max_orientation_deg": 0.06770926825181213,
+    "fixed_mesh": {
+      "mm": -86.16365726091125,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 192,
+      "violating_segments": 0,
+      "first": null,
+      "first_penetration": null,
+      "minima": {
+        "same_arm": {
+          "mm": 1.18,
+          "pair": [
+            "right_arm_link5_collision_1",
+            "right_arm_link7_collision_2"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 8.491,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "left_gripper_r_knuckle_link_collision_2",
+            "left_gripper_r_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 976.088,
+          "pair": [
+            "right_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 2,
+        "ticks": 61,
+        "violating_ticks": 0,
+        "first": null,
+        "minima": {
+          "same_arm": {
+            "mm": 1.18,
+            "pair": [
+              "right_arm_link5_collision_1",
+              "right_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.529,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 976.088,
+            "pair": [
+              "right_gripper_r_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 490,
+        "peak_tracking_rad": 0.034617203365196136,
+        "peak_measured_speed_rad_s": 1.038516100955884
+      },
+      "2": {
+        "completed": 2,
+        "ticks": 61,
+        "violating_ticks": 0,
+        "first": null,
+        "minima": {
+          "same_arm": {
+            "mm": 1.179,
+            "pair": [
+              "right_arm_link5_collision_1",
+              "right_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.529,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 976.088,
+            "pair": [
+              "right_gripper_r_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 726,
+        "peak_tracking_rad": 0.10529489477690346,
+        "peak_measured_speed_rad_s": 1.038516100955884
+      }
+    },
+    "elapsed_s": 1.87
+  },
+  {
+    "record": "27bc",
+    "profile": "candidate",
+    "recorded_actions": 2,
+    "replayable": 2,
+    "missing_anchor_cutoff": false,
+    "planned": 2,
+    "planner_rejection": null,
+    "max_position_mm": 0.6702012587758428,
+    "max_orientation_deg": 0.06498612126229271,
+    "fixed_mesh": {
+      "mm": -86.16365726091102,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 192,
+      "violating_segments": 0,
+      "first": null,
+      "first_penetration": null,
+      "minima": {
+        "same_arm": {
+          "mm": 1.187,
+          "pair": [
+            "right_arm_link5_collision_1",
+            "right_arm_link7_collision_2"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 8.365,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "left_gripper_r_knuckle_link_collision_2",
+            "left_gripper_r_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 976.104,
+          "pair": [
+            "right_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 2,
+        "ticks": 61,
+        "violating_ticks": 0,
+        "first": null,
+        "minima": {
+          "same_arm": {
+            "mm": 1.187,
+            "pair": [
+              "right_arm_link5_collision_1",
+              "right_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.529,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_r_knuckle_link_collision_2",
+              "right_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 976.104,
+            "pair": [
+              "right_gripper_r_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 486,
+        "peak_tracking_rad": 0.034419073656930976,
+        "peak_measured_speed_rad_s": 1.0325722097079293
+      },
+      "2": {
+        "completed": 2,
+        "ticks": 61,
+        "violating_ticks": 0,
+        "first": null,
+        "minima": {
+          "same_arm": {
+            "mm": 1.186,
+            "pair": [
+              "right_arm_link5_collision_1",
+              "right_arm_link7_collision_2"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.529,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "right_gripper_l_knuckle_link_collision_2",
+              "right_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 976.104,
+            "pair": [
+              "right_gripper_r_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 722,
+        "peak_tracking_rad": 0.10468913080433095,
+        "peak_measured_speed_rad_s": 1.0325722097079293
+      }
+    },
+    "elapsed_s": 1.86
+  },
+  {
+    "record": "a1a3",
+    "profile": "recorded",
+    "recorded_actions": 26,
+    "replayable": 25,
+    "missing_anchor_cutoff": true,
+    "planned": 16,
+    "planner_rejection": {
+      "k": 16,
+      "reason": "Track 2 IK guardrail: unconverged (4.0 mm, 8.0 deg)"
+    },
+    "max_position_mm": 1.809329780487591,
+    "max_orientation_deg": 6.968028774451197,
+    "fixed_mesh": {
+      "mm": -86.16365726091132,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 1088,
+      "violating_segments": 65,
+      "first": {
+        "k": 3,
+        "row": 0,
+        "reason": "same_arm: 0.83 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 3,
+        "row": 2,
+        "kind": "same_arm",
+        "mm": -0.3374133187004171,
+        "pair": [
+          "left_arm_link5_collision_2",
+          "left_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.548,
+          "pair": [
+            "left_arm_link5_collision_2",
+            "left_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.48,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "right_gripper_r_knuckle_link_collision_2",
+            "right_gripper_r_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 764.061,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 3,
+        "ticks": 125,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 124,
+          "k": null,
+          "time_s": 32.748,
+          "reason": "same_arm: 0.83 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.62,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.48,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_l_knuckle_link_collision_2",
+              "left_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 909.315,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 868,
+        "peak_tracking_rad": 0.0659438727416446,
+        "peak_measured_speed_rad_s": 1.9783161822493378
+      },
+      "2": {
+        "completed": 3,
+        "ticks": 127,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 126,
+          "k": 3,
+          "time_s": 32.815,
+          "reason": "same_arm: 0.95 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.951,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.474,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_l_knuckle_link_collision_2",
+              "left_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 911.132,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1336,
+        "peak_tracking_rad": 0.21604905515512884,
+        "peak_measured_speed_rad_s": 1.978316182249098
+      }
+    },
+    "elapsed_s": 5.07
+  },
+  {
+    "record": "a1a3",
+    "profile": "candidate",
+    "recorded_actions": 26,
+    "replayable": 25,
+    "missing_anchor_cutoff": true,
+    "planned": 16,
+    "planner_rejection": {
+      "k": 16,
+      "reason": "Track 2 IK guardrail: unconverged (4.6 mm, 7.7 deg)"
+    },
+    "max_position_mm": 1.8173563810627755,
+    "max_orientation_deg": 6.845005072306188,
+    "fixed_mesh": {
+      "mm": -86.16365726091102,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 1080,
+      "violating_segments": 65,
+      "first": {
+        "k": 3,
+        "row": 0,
+        "reason": "same_arm: 0.85 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 3,
+        "row": 2,
+        "kind": "same_arm",
+        "mm": -0.31504564765853477,
+        "pair": [
+          "left_arm_link5_collision_2",
+          "left_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.539,
+          "pair": [
+            "left_arm_link5_collision_2",
+            "left_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.475,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "right_gripper_r_knuckle_link_collision_2",
+            "right_gripper_r_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 763.859,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 3,
+        "ticks": 125,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 124,
+          "k": null,
+          "time_s": 32.748,
+          "reason": "same_arm: 0.85 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.645,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.475,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 909.318,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 868,
+        "peak_tracking_rad": 0.06574683398889869,
+        "peak_measured_speed_rad_s": 1.9724050196669607
+      },
+      "2": {
+        "completed": 3,
+        "ticks": 127,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 126,
+          "k": 3,
+          "time_s": 32.815,
+          "reason": "same_arm: 0.98 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.976,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.469,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_l_knuckle_link_collision_2",
+              "left_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 911.126,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1332,
+        "peak_tracking_rad": 0.21528399384331331,
+        "peak_measured_speed_rad_s": 1.9724050196667342
+      }
+    },
+    "elapsed_s": 4.86
+  },
+  {
+    "record": "b7c3",
+    "profile": "recorded",
+    "recorded_actions": 64,
+    "replayable": 63,
+    "missing_anchor_cutoff": true,
+    "planned": 63,
+    "planner_rejection": null,
+    "max_position_mm": 1.2259826203367343,
+    "max_orientation_deg": 5.054804819370791,
+    "fixed_mesh": {
+      "mm": -86.16365726091117,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 3376,
+      "violating_segments": 300,
+      "first": {
+        "k": 3,
+        "row": 0,
+        "reason": "same_arm: 0.81 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 3,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.04276767968028661,
+        "pair": [
+          "left_arm_link5_collision_2",
+          "left_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.602,
+          "pair": [
+            "left_arm_link5_collision_2",
+            "left_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.447,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "right_gripper_l_knuckle_link_collision_2",
+            "right_gripper_l_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 759.735,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 3,
+        "ticks": 102,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 101,
+          "k": null,
+          "time_s": 24.383,
+          "reason": "same_arm: 0.81 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.806,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.447,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 898.391,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 794,
+        "peak_tracking_rad": 0.06343733425603926,
+        "peak_measured_speed_rad_s": 1.9031200276811777
+      },
+      "2": {
+        "completed": 3,
+        "ticks": 102,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 101,
+          "k": null,
+          "time_s": 24.383,
+          "reason": "same_arm: 0.88 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.877,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.439,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 898.813,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1202,
+        "peak_tracking_rad": 0.20519000749079686,
+        "peak_measured_speed_rad_s": 1.9031200276811777
+      }
+    },
+    "elapsed_s": 8.6
+  },
+  {
+    "record": "b7c3",
+    "profile": "candidate",
+    "recorded_actions": 64,
+    "replayable": 63,
+    "missing_anchor_cutoff": true,
+    "planned": 63,
+    "planner_rejection": null,
+    "max_position_mm": 1.2289808526239652,
+    "max_orientation_deg": 4.793608290682937,
+    "fixed_mesh": {
+      "mm": -86.16365726091102,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 3376,
+      "violating_segments": 300,
+      "first": {
+        "k": 3,
+        "row": 0,
+        "reason": "same_arm: 0.80 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 3,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.02257282884789218,
+        "pair": [
+          "left_arm_link5_collision_2",
+          "left_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.602,
+          "pair": [
+            "left_arm_link5_collision_2",
+            "left_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.443,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "right_gripper_r_knuckle_link_collision_2",
+            "right_gripper_r_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 759.741,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 3,
+        "ticks": 102,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 101,
+          "k": null,
+          "time_s": 24.383,
+          "reason": "same_arm: 0.80 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.796,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.443,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 898.397,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 794,
+        "peak_tracking_rad": 0.06346338399209017,
+        "peak_measured_speed_rad_s": 1.9039015197627052
+      },
+      "2": {
+        "completed": 3,
+        "ticks": 102,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 101,
+          "k": null,
+          "time_s": 24.383,
+          "reason": "same_arm: 0.87 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.868,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.434,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 898.82,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1194,
+        "peak_tracking_rad": 0.20529398798147014,
+        "peak_measured_speed_rad_s": 1.9039015197627052
+      }
+    },
+    "elapsed_s": 8.62
+  },
+  {
+    "record": "c2df",
+    "profile": "recorded",
+    "recorded_actions": 112,
+    "replayable": 88,
+    "missing_anchor_cutoff": true,
+    "planned": 88,
+    "planner_rejection": null,
+    "max_position_mm": 1.396135683924411,
+    "max_orientation_deg": 3.572791421741189,
+    "fixed_mesh": {
+      "mm": -86.16365726091121,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 4088,
+      "violating_segments": 421,
+      "first": {
+        "k": 3,
+        "row": 3,
+        "reason": "same_arm: 0.92 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 5,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.7927454645803995,
+        "pair": [
+          "left_arm_link5_collision_2",
+          "left_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.6,
+          "pair": [
+            "left_arm_link5_collision_2",
+            "left_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.486,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "right_gripper_l_knuckle_link_collision_2",
+            "right_gripper_l_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 760.104,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 3,
+        "ticks": 107,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 106,
+          "k": 3,
+          "time_s": 15.444,
+          "reason": "same_arm: 0.98 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.98,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.485,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 877.587,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 890,
+        "peak_tracking_rad": 0.05531389552596444,
+        "peak_measured_speed_rad_s": 1.6594168657789332
+      },
+      "2": {
+        "completed": 3,
+        "ticks": 107,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 106,
+          "k": 3,
+          "time_s": 15.444,
+          "reason": "same_arm: 0.98 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.98,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.483,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_l_knuckle_link_collision_2",
+              "left_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 877.587,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1334,
+        "peak_tracking_rad": 0.17681078664340033,
+        "peak_measured_speed_rad_s": 1.6594168657789066
+      }
+    },
+    "elapsed_s": 10.95
+  },
+  {
+    "record": "c2df",
+    "profile": "candidate",
+    "recorded_actions": 112,
+    "replayable": 88,
+    "missing_anchor_cutoff": true,
+    "planned": 88,
+    "planner_rejection": null,
+    "max_position_mm": 1.39930332067027,
+    "max_orientation_deg": 3.6822515211874407,
+    "fixed_mesh": {
+      "mm": -86.16365726091102,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 4092,
+      "violating_segments": 421,
+      "first": {
+        "k": 3,
+        "row": 3,
+        "reason": "same_arm: 0.96 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 5,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.7334705750272205,
+        "pair": [
+          "left_arm_link5_collision_2",
+          "left_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.6,
+          "pair": [
+            "left_arm_link5_collision_2",
+            "left_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.481,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "right_gripper_r_knuckle_link_collision_2",
+            "right_gripper_r_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 760.104,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 3,
+        "ticks": 108,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 107,
+          "k": 3,
+          "time_s": 15.477,
+          "reason": "same_arm: 0.96 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.959,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.48,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 876.154,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 898,
+        "peak_tracking_rad": 0.055477985297726295,
+        "peak_measured_speed_rad_s": 1.6643395589317889
+      },
+      "2": {
+        "completed": 3,
+        "ticks": 108,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 107,
+          "k": 3,
+          "time_s": 15.477,
+          "reason": "same_arm: 0.96 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.959,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.477,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 876.154,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1334,
+        "peak_tracking_rad": 0.17746754831272327,
+        "peak_measured_speed_rad_s": 1.6643395589317622
+      }
+    },
+    "elapsed_s": 11.27
+  },
+  {
+    "record": "8adb",
+    "profile": "recorded",
+    "recorded_actions": 19,
+    "replayable": 18,
+    "missing_anchor_cutoff": true,
+    "planned": 18,
+    "planner_rejection": null,
+    "max_position_mm": 1.3411293707472494,
+    "max_orientation_deg": 7.400732646553457,
+    "fixed_mesh": {
+      "mm": -86.16365726091124,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 1096,
+      "violating_segments": 70,
+      "first": {
+        "k": 4,
+        "row": 0,
+        "reason": "same_arm: 0.85 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 4,
+        "row": 1,
+        "kind": "same_arm",
+        "mm": -0.05396370160214211,
+        "pair": [
+          "left_arm_link5_collision_2",
+          "left_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.578,
+          "pair": [
+            "left_arm_link5_collision_2",
+            "left_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.437,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "right_gripper_r_knuckle_link_collision_2",
+            "right_gripper_r_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 769.944,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 4,
+        "ticks": 116,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 115,
+          "k": null,
+          "time_s": 10.329,
+          "reason": "same_arm: 0.95 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.954,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.436,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 861.237,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 954,
+        "peak_tracking_rad": 0.05965726783769343,
+        "peak_measured_speed_rad_s": 1.7897180351308029
+      },
+      "2": {
+        "completed": 4,
+        "ticks": 118,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 117,
+          "k": 4,
+          "time_s": 10.395,
+          "reason": "same_arm: 0.88 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.672,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.43,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 856.566,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1446,
+        "peak_tracking_rad": 0.19334938221643183,
+        "peak_measured_speed_rad_s": 1.7897180351307895
+      }
+    },
+    "elapsed_s": 5.76
+  },
+  {
+    "record": "8adb",
+    "profile": "candidate",
+    "recorded_actions": 19,
+    "replayable": 18,
+    "missing_anchor_cutoff": true,
+    "planned": 18,
+    "planner_rejection": null,
+    "max_position_mm": 1.345101199352661,
+    "max_orientation_deg": 7.514017517104462,
+    "fixed_mesh": {
+      "mm": -86.16365726091102,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 1096,
+      "violating_segments": 70,
+      "first": {
+        "k": 4,
+        "row": 0,
+        "reason": "same_arm: 0.91 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 4,
+        "row": 1,
+        "kind": "same_arm",
+        "mm": -0.0030973112121621795,
+        "pair": [
+          "left_arm_link5_collision_2",
+          "left_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.581,
+          "pair": [
+            "left_arm_link5_collision_2",
+            "left_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.43,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "right_gripper_l_knuckle_link_collision_2",
+            "right_gripper_l_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 769.945,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 4,
+        "ticks": 117,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 116,
+          "k": null,
+          "time_s": 10.362,
+          "reason": "same_arm: 0.83 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.662,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.43,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_l_knuckle_link_collision_2",
+              "left_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 855.536,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 966,
+        "peak_tracking_rad": 0.059693052625948706,
+        "peak_measured_speed_rad_s": 1.7907915787784612
+      },
+      "2": {
+        "completed": 4,
+        "ticks": 118,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 117,
+          "k": 4,
+          "time_s": 10.395,
+          "reason": "same_arm: 0.94 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.726,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 6.424,
+            "pair": [
+              "torso_base_link_collision_0",
+              "left_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_l_knuckle_link_collision_2",
+              "left_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 856.571,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 1442,
+        "peak_tracking_rad": 0.19344649112897638,
+        "peak_measured_speed_rad_s": 1.7907915787784479
+      }
+    },
+    "elapsed_s": 5.54
+  },
+  {
+    "record": "1986",
+    "profile": null,
+    "status": "no observations"
+  },
+  {
+    "record": "5d0c",
+    "profile": "recorded",
+    "recorded_actions": 95,
+    "replayable": 95,
+    "missing_anchor_cutoff": false,
+    "planned": 22,
+    "planner_rejection": {
+      "k": 22,
+      "reason": "Track 2 IK guardrail: unconverged (0.1 mm, 12.2 deg)"
+    },
+    "max_position_mm": 1.7478476434104229,
+    "max_orientation_deg": 11.475707404011827,
+    "fixed_mesh": {
+      "mm": -86.16365726091126,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 1344,
+      "violating_segments": 102,
+      "first": {
+        "k": 1,
+        "row": 3,
+        "reason": "same_arm: 0.96 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 2,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.7170112454293543,
+        "pair": [
+          "left_arm_link5_collision_2",
+          "left_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.386,
+          "pair": [
+            "left_arm_link5_collision_2",
+            "left_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.461,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": 0.48,
+          "pair": [
+            "right_gripper_l_knuckle_link_collision_2",
+            "right_gripper_l_finger_link_collision_2"
+          ]
+        },
+        "table_z": {
+          "mm": 761.743,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 1,
+        "ticks": 51,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 50,
+          "k": 1,
+          "time_s": 7.756,
+          "reason": "same_arm: 1.00 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.999,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.529,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_l_knuckle_link_collision_2",
+              "left_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 966.201,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 438,
+        "peak_tracking_rad": 0.03415804836579528,
+        "peak_measured_speed_rad_s": 1.0247414509738584
+      },
+      "2": {
+        "completed": 1,
+        "ticks": 51,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 50,
+          "k": 1,
+          "time_s": 7.756,
+          "reason": "same_arm: 1.00 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.999,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.529,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 966.201,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 674,
+        "peak_tracking_rad": 0.10776511438791081,
+        "peak_measured_speed_rad_s": 1.0247414509738184
+      }
+    },
+    "elapsed_s": 4.47
+  },
+  {
+    "record": "5d0c",
+    "profile": "candidate",
+    "recorded_actions": 95,
+    "replayable": 95,
+    "missing_anchor_cutoff": false,
+    "planned": 95,
+    "planner_rejection": null,
+    "max_position_mm": 1.9029235808786136,
+    "max_orientation_deg": 11.963275170789153,
+    "fixed_mesh": {
+      "mm": -86.16365726091102,
+      "pair": [
+        "torso_base_link_collision_1",
+        "head_link2_collision"
+      ]
+    },
+    "knots": {
+      "samples": 4876,
+      "violating_segments": 344,
+      "first": {
+        "k": 1,
+        "row": 3,
+        "reason": "same_arm: 0.97 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+      },
+      "first_penetration": {
+        "k": 2,
+        "row": 0,
+        "kind": "same_arm",
+        "mm": -0.6961913014807113,
+        "pair": [
+          "left_arm_link5_collision_2",
+          "left_arm_link7_collision_1"
+        ]
+      },
+      "minima": {
+        "same_arm": {
+          "mm": -4.538,
+          "pair": [
+            "left_arm_link5_collision_2",
+            "left_arm_link7_collision_1"
+          ]
+        },
+        "inter_arm": {
+          "mm": 15.0,
+          "pair": [
+            "beyond_range",
+            "beyond_range"
+          ]
+        },
+        "arm_body": {
+          "mm": 6.205,
+          "pair": [
+            "torso_base_link_collision_0",
+            "left_arm_link2_collision_2"
+          ]
+        },
+        "gripper_internal": {
+          "mm": -0.015,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "left_gripper_l_finger_link_collision_1"
+          ]
+        },
+        "table_z": {
+          "mm": 761.717,
+          "pair": [
+            "left_gripper_r_finger_link_collision_1",
+            "table_plane"
+          ]
+        }
+      }
+    },
+    "playbacks": {
+      "0": {
+        "completed": 1,
+        "ticks": 52,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 51,
+          "k": 1,
+          "time_s": 7.789,
+          "reason": "same_arm: 0.90 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.904,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.529,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_l_knuckle_link_collision_2",
+              "left_gripper_l_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 965.212,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 446,
+        "peak_tracking_rad": 0.034078018070299754,
+        "peak_measured_speed_rad_s": 1.0223405421089926
+      },
+      "2": {
+        "completed": 1,
+        "ticks": 52,
+        "violating_ticks": 1,
+        "first": {
+          "tick": 51,
+          "k": 1,
+          "time_s": 7.789,
+          "reason": "same_arm: 0.90 mm < 1.00 mm (left_arm_link5_collision_2 / left_arm_link7_collision_1)"
+        },
+        "minima": {
+          "same_arm": {
+            "mm": 0.904,
+            "pair": [
+              "left_arm_link5_collision_2",
+              "left_arm_link7_collision_1"
+            ]
+          },
+          "inter_arm": {
+            "mm": 15.0,
+            "pair": [
+              "beyond_range",
+              "beyond_range"
+            ]
+          },
+          "arm_body": {
+            "mm": 8.529,
+            "pair": [
+              "torso_base_link_collision_0",
+              "right_arm_link2_collision_2"
+            ]
+          },
+          "gripper_internal": {
+            "mm": 0.48,
+            "pair": [
+              "left_gripper_r_knuckle_link_collision_2",
+              "left_gripper_r_finger_link_collision_2"
+            ]
+          },
+          "table_z": {
+            "mm": 965.212,
+            "pair": [
+              "left_gripper_l_finger_link_collision_1",
+              "table_plane"
+            ]
+          }
+        },
+        "samples": 686,
+        "peak_tracking_rad": 0.10740030845289117,
+        "peak_measured_speed_rad_s": 1.022340542108946
+      }
+    },
+    "elapsed_s": 11.27
+  }
+]

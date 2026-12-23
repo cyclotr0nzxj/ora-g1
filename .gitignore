@@ -26,6 +26,7 @@ dist/
 /models/
 *.pid
 *.log
+*.mcap.partial
 !docs/zero_shot_5d0c/bridge_excerpt.log
 
 # Editor and OS files
