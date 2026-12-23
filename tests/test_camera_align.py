@@ -273,7 +273,7 @@ def test_station_config_defaults_and_round_trip(tmp_path: Path) -> None:
         "left_arm_end_effector_mount_link",
         "right_arm_end_effector_mount_link",
     ]
-    assert cfg.track1_wbc.reference_frames == ["base_link", "base_link"]
+    assert cfg.track1_wbc.reference_frames == ["world", "world"]
     assert cfg.track1_wbc.require_wbc_poses_nonempty is True
     assert cfg.guardrails["z_margin"] == 0.050
     assert cfg.guardrails["max_tcp_step_m"] == 0.015
@@ -477,3 +477,16 @@ def test_loader_galbot_g1_and_cli_head_principal_point(tmp_path: Path) -> None:
     assert args_ovr.head_tilt_deg == 23.5
     assert args_ovr.head_cx == 480.0
     assert args_ovr.head_cy == 180.0
+
+
+def test_projection_validation_detects_principal_point_bias():
+    pipeline = G1CameraPipeline()
+    points = np.array([[-.1, -.1, 1.], [.1, -.1, 1.], [-.1, .1, 1.], [.1, .1, 1.]])
+    # Identity rectification isolates the principal point.
+    pipeline.set_head_rectify(tilt_down_deg=0.)
+    transform = np.eye(4)
+    pixels = pipeline.project_base_points_to_top(points, transform)[:, :2]
+    assert pipeline.validate_top_projection(points, pixels, transform)["rmse_px"] < 1e-9
+    pipeline.set_head_rectify(cy_new=180.)
+    check = pipeline.validate_top_projection(points, pixels, transform)
+    assert check["mean_bias_px"] == pytest.approx([0., -90.])

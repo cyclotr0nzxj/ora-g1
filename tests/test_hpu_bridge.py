@@ -25,7 +25,7 @@ from g1_ora.hpu_bridge import (
     write_frame,
 )
 from g1_ora.hpu_bridge.backend import DEFAULT_LEFT_ARM_Q, DEFAULT_RIGHT_ARM_Q
-from g1_ora.hpu_bridge.bridge_server import ARM14_BOUNDS, LEFT_ARM_BOUNDS, RIGHT_ARM_BOUNDS
+from g1_ora.hpu_bridge.bridge_server import ARM14_BOUNDS, LEFT_ARM_BOUNDS, RIGHT_ARM_BOUNDS, HpuBridgeServer
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BRIDGE_DIR = REPO_ROOT / "g1_ora" / "hpu_bridge"
@@ -716,3 +716,261 @@ def test_enable_wrist_depth_opt_in_default_false_and_capture_rgbd(monkeypatch: p
 
 
 
+
+
+@pytest.mark.parametrize("op,method,extra", [
+    ("cmd_joints", "set_joint_commands", {}),
+    ("cmd_joints_batch", "set_joint_commands_batch", {}),
+    ("cmd_gripper", "set_gripper_command", {"side": "left", "width_m": .04}),
+])
+def test_non_success_sdk_status_latches_before_next_write(op, method, extra):
+    backend = MockG1Backend()
+    bridge = HpuBridgeServer(backend=backend, readonly=False)
+    state = backend.get_state()
+    q14 = state["left_arm"] + state["right_arm"]
+    payload = {"q14": q14, "points": [q14], **extra}
+    calls = []
+
+    def fail(*args, **kwargs):
+        calls.append(args)
+        return {"status": "FAULT"}
+
+    setattr(backend, method, fail)
+
+    async def verify():
+        first = await bridge._dispatch(op, payload, object())
+        assert first["ok"] is False and first["held"]
+        assert "sdk_" + op in first["faults"]
+        n = len(calls)
+        again = await bridge._dispatch(op, payload, object())
+        assert not again["ok"] and len(calls) == n
+        assert not (await bridge._dispatch("resume", {}, object()))["ok"]
+
+    asyncio.run(verify())
+
+
+def test_track1_z_table_sdk_isolation_and_dynamic_set_track(tmp_path: Path) -> None:
+    from g1_ora.config.loader import load_station_config
+    from g1_ora.hpu_bridge.bridge_server import _mount_pose_to_grasp_pos
+
+    # 1. Production config keeps shared z_table_g1=0.750 & delta_t, adds independent track1 z_table_sdk_m=0.7156
+    real_cfg = load_station_config()
+    assert real_cfg.z_table_g1 == pytest.approx(0.75)
+    assert real_cfg.delta_t == [-0.1, 0.0, 0.03]
+    assert real_cfg.track1_wbc.z_table_sdk_m == pytest.approx(0.7156)
+
+    # Invalid values rejected by both BridgeSafetyConfig and StationConfig loader
+    for bad in (True, "0.7156", 0.05, 1.8):
+        bad_path = tmp_path / "bad_sdk_z.json"
+        bad_path.write_text(
+            json.dumps({
+                "z_table_g1": 0.75,
+                "track1_wbc": {"z_table_sdk_m": bad},
+            }),
+            encoding="utf-8",
+        )
+        with pytest.raises(ValueError, match="z_table_sdk_m"):
+            BridgeSafetyConfig.from_json_file(str(bad_path))
+        with pytest.raises(ValueError, match="z_table_sdk_m"):
+            load_station_config(bad_path)
+
+    # 2. Bridge dynamic switching: track2 -> track1 -> track2
+    cfg_path = tmp_path / "iso_station.json"
+    cfg_path.write_text(
+        json.dumps({
+            "z_table_g1": 0.75,
+            "guardrails": {"z_margin": 0.05, "max_tcp_step_m": 0.05},
+            "track1_wbc": {"z_table_sdk_m": 0.7156},
+        }),
+        encoding="utf-8",
+    )
+    safety = BridgeSafetyConfig.from_json_file(str(cfg_path))
+    assert safety.z_table_g1 == pytest.approx(0.75)
+    assert safety.z_table_sdk_m == pytest.approx(0.7156)
+    assert safety.z_floor == pytest.approx(0.800)
+    assert safety.z_floor_for_track("track1") == pytest.approx(0.7656)
+    assert safety.z_floor_for_track("track2") == pytest.approx(0.800)
+
+    q_down = [0.0, float(np.sqrt(0.5)), 0.0, float(np.sqrt(0.5))]
+    offset_x = float(safety.mount_to_grasp_offset[0])
+    backend = MockG1Backend(wbc_ready=True)
+    with backend._lock:
+        backend._lee_pose = [0.35, 0.30, 0.768 + offset_x] + q_down
+        backend._ree_pose = [0.35, -0.30, 0.768 + offset_x] + q_down
+
+    with start_bridge_in_thread(backend=backend, readonly=False, track="track2", safety=safety) as bridge:
+        with HpuBridgeClient(bridge.url, timeout_s=3.0) as client:
+            info_t2 = client.request("get_info")
+            assert info_t2["track"] == "track2"
+            assert info_t2["safety"]["z_floor"] == pytest.approx(0.800)
+            assert info_t2["safety"]["z_floor_track1"] == pytest.approx(0.7656)
+            assert info_t2["safety"]["z_floor_track2"] == pytest.approx(0.800)
+
+            sw_t1 = client.request("set_track", track="track1")
+            assert sw_t1["ok"] is True
+            assert sw_t1["safety"]["z_floor"] == pytest.approx(0.7656)
+            assert client.request("get_info")["safety"]["z_floor"] == pytest.approx(0.7656)
+
+            # grasp_z = 0.768 m >= 0.7656 m (even though < 0.800 m): ACCEPTED with 0 warnings
+            resp_ok = client.request(
+                "cmd_ee_wbc",
+                poses_xyzw=[
+                    [0.35, 0.30, 0.768 + offset_x] + q_down,
+                    [0.35, -0.30, 0.768 + offset_x] + q_down,
+                ],
+            )
+            assert resp_ok["ok"] is True
+            assert resp_ok["warnings"] == []
+
+            # grasp_z = 0.760 m < 0.7656 m: clamped precisely to 0.7656 m
+            resp_clamped = client.request(
+                "cmd_ee_wbc",
+                poses_xyzw=[
+                    [0.35, 0.30, 0.760 + offset_x] + q_down,
+                    [0.35, -0.30, 0.760 + offset_x] + q_down,
+                ],
+            )
+            assert resp_clamped["ok"] is True
+            assert "left:z_floor_clamp" in resp_clamped["warnings"]
+            assert "right:z_floor_clamp" in resp_clamped["warnings"]
+            gl = _mount_pose_to_grasp_pos(resp_clamped["poses_xyzw"][0], safety.mount_to_grasp_offset)
+            gr = _mount_pose_to_grasp_pos(resp_clamped["poses_xyzw"][1], safety.mount_to_grasp_offset)
+            assert gl[2] == pytest.approx(0.7656, abs=1e-6)
+            assert gr[2] == pytest.approx(0.7656, abs=1e-6)
+
+            # Switch back to track2 -> z_floor returns to 0.800 m
+            sw_t2 = client.request("set_track", track="track2")
+            assert sw_t2["ok"] is True
+            assert sw_t2["safety"]["z_floor"] == pytest.approx(0.800)
+            assert client.request("get_info")["safety"]["z_floor"] == pytest.approx(0.800)
+
+
+def test_staged_move_home_clamps_recovers_and_suppresses_watchdogs() -> None:
+    from g1_ora.hpu_bridge.backend import W_MAX_M
+    from g1_ora.hpu_bridge.bridge_server import (
+        HEAD_BOUNDS,
+        LEG_BOUNDS,
+        MOVE_HOME_ARM_SPEED_HARD_CAP,
+        MOVE_HOME_LEG_HEAD_SPEED_HARD_CAP,
+    )
+
+    class SlowMockBackend(MockG1Backend):
+        def __init__(self, delay_s: float = 0.0) -> None:
+            super().__init__(wbc_ready=True)
+            self.delay_s = delay_s
+
+        def set_group_positions(self, group, positions, speed_rad_s=0.08, timeout_s=20.0, is_blocking=True):
+            if self.delay_s > 0:
+                time.sleep(self.delay_s)
+            return super().set_group_positions(group, positions, speed_rad_s, timeout_s, is_blocking)
+
+    # 1. Staged move_home clamps leg/head/arm/speeds, skips small leg/head drift, and opens grippers.
+    backend = SlowMockBackend(delay_s=0.0)
+    with backend._lock:
+        backend._leg_q = [0.75, 2.0, 1.2, 0.0, 0.0]
+        backend._head_q = [0.0, 0.36]  # within 0.02 of [0.0, 0.3624] -> skipped
+        backend._gripper_widths_m = [0.01, 0.02]
+    safety = BridgeSafetyConfig(move_home_max_speed_rad_s=0.30, heartbeat_timeout_s=0.08)
+    with start_bridge_in_thread(backend=backend, readonly=False, track="track1", safety=safety) as bridge:
+        with HpuBridgeClient(bridge.url, timeout_s=3.0) as client:
+            raw_leg = [0.99, 2.18, 1.28, 0.0, 0.0]  # leg0 > 0.93 -> clamped
+            raw_head = [0.0, 0.3624]
+            raw_q14 = list(DEFAULT_LEFT_ARM_Q) + list(DEFAULT_RIGHT_ARM_Q)
+            raw_q14[0] = -4.0  # clamped to LEFT_ARM_BOUNDS[0][0]
+            resp = client.request(
+                "move_home",
+                q14=raw_q14,
+                leg_q=raw_leg,
+                head_q=raw_head,
+                speed_rad_s=0.25,  # > 0.15 hard cap
+                leg_head_speed_rad_s=0.20,  # > 0.08 hard cap
+                open_grippers=True,
+                arm_order=["left_arm", "right_arm"],
+            )
+            assert resp["ok"] is True
+            assert resp["speed_rad_s"] == pytest.approx(MOVE_HOME_ARM_SPEED_HARD_CAP)
+            assert resp["leg_head_speed_rad_s"] == pytest.approx(MOVE_HOME_LEG_HEAD_SPEED_HARD_CAP)
+            assert resp["leg_q"][0] == pytest.approx(LEG_BOUNDS[0][1])
+            assert resp["q14"][0] == pytest.approx(LEFT_ARM_BOUNDS[0][0])
+            assert "leg0:bound_clamp" in resp["warnings"]
+            assert "j0:bound_clamp" in resp["warnings"]
+            assert "speed_clamp" in resp["warnings"]
+            assert "leg_head_speed_clamp" in resp["warnings"]
+            assert "clear_end_effector_command" in [r["op"] for r in backend.command_log]
+            grp_calls = [r for r in backend.command_log if r["op"] == "set_group_positions"]
+            assert [r["group"] for r in grp_calls] == ["leg", "left_arm", "right_arm"]
+            st = backend.get_state()
+            assert st["gripper_widths_m"] == pytest.approx([W_MAX_M, W_MAX_M])
+            assert st["leg_q"][0] == pytest.approx(LEG_BOUNDS[0][1])
+
+            # Out-of-bounds head_q clamping
+            backend.clear_command_log()
+            resp2 = client.request(
+                "move_home",
+                q14=list(DEFAULT_LEFT_ARM_Q) + list(DEFAULT_RIGHT_ARM_Q),
+                head_q=[2.0, -1.0],
+            )
+            assert resp2["ok"] is True
+            assert resp2["head_q"] == pytest.approx([HEAD_BOUNDS[0][1], HEAD_BOUNDS[1][0]])
+            assert "head0:bound_clamp" in resp2["warnings"]
+            assert "head1:bound_clamp" in resp2["warnings"]
+
+            # 2. Recover from wbc_torso_head_drift via allow_recovery=True.
+            backend.inject_leg_drift(0.08, index=0)
+            deadline = time.monotonic() + 1.0
+            while "wbc_torso_head_drift" not in bridge.server.faults:
+                assert time.monotonic() < deadline
+                time.sleep(0.01)
+            assert bridge.server.held is True
+            # Without allow_recovery, move_home is still rejected.
+            rej = client.request("move_home", q14=list(DEFAULT_LEFT_ARM_Q) + list(DEFAULT_RIGHT_ARM_Q))
+            assert rej["ok"] is False
+            # With allow_recovery=True, staged move_home resets leg, re-latches refs, clears faults & held.
+            rec = client.request(
+                "move_home",
+                q14=list(DEFAULT_LEFT_ARM_Q) + list(DEFAULT_RIGHT_ARM_Q),
+                leg_q=[0.90, 2.18, 1.28, 0.0, 0.0],
+                head_q=[0.0, 0.3624],
+                open_grippers=True,
+                allow_recovery=True,
+            )
+            assert rec["ok"] is True
+            assert bridge.server.held is False
+            assert bridge.server.faults == {}
+            assert bridge.server._leg_ref == pytest.approx([0.90, 2.18, 1.28, 0.0, 0.0])
+
+            # 3. Fatal SDK / hold_error faults MUST still block move_home even with allow_recovery=True.
+            bridge.server._held = True
+            bridge.server._faults["sdk_move_error"] = "controller fault"
+            blocked = client.request(
+                "move_home",
+                q14=list(DEFAULT_LEFT_ARM_Q) + list(DEFAULT_RIGHT_ARM_Q),
+                allow_recovery=True,
+            )
+            assert blocked["ok"] is False
+            assert "held/faulted" in blocked["error"]
+            bridge.server._faults.clear()
+            bridge.server._held = False
+
+    # 4. Slow blocking move_home must NOT trip heartbeat_timeout or wbc_torso_head_drift mid-execution.
+    slow_backend = SlowMockBackend(delay_s=0.12)
+    with slow_backend._lock:
+        slow_backend._leg_q = [0.75, 2.0, 1.2, 0.0, 0.0]
+    with start_bridge_in_thread(
+        backend=slow_backend,
+        readonly=False,
+        track="track1",
+        safety=BridgeSafetyConfig(heartbeat_timeout_s=0.05),
+    ) as bridge:
+        with HpuBridgeClient(bridge.url, timeout_s=3.0, heartbeat_interval_s=0.0) as client:
+            slow_resp = client.request(
+                "move_home",
+                timeout_s=5.0,
+                q14=list(DEFAULT_LEFT_ARM_Q) + list(DEFAULT_RIGHT_ARM_Q),
+                leg_q=[0.90, 2.18, 1.28, 0.0, 0.0],
+                head_q=[0.0, 0.3624],
+                open_grippers=True,
+            )
+            assert slow_resp["ok"] is True
+            assert bridge.server.held is False
+            assert bridge.server.faults == {}

@@ -46,6 +46,26 @@ def _make_dry_run_chunk(delta_p_left: tuple[float, float, float], grip_left: flo
     return chunk
 
 
+def _check_wbc_hold(station: GalbotG1RealStation, capture: dict[str, Any]) -> dict[str, Any]:
+    """Check the SDK -> Ora -> WBC round trip, before any interpolation or hardware writes."""
+    initial = np.asarray(capture["metrics"]["capture_wbc_mount_xyzw"])
+    actions = _make_dry_run_chunk((0., 0., 0.), 0.)
+    actions[:, [9, 19]] = capture["state"][[9, 19]]
+    result = station.submit(actions, speed=0.25).done.result(timeout=10)["last_dry_run"]
+    targets = np.stack([result["wbc_mount_left_xyzw"], result["wbc_mount_right_xyzw"]], axis=1)
+    drift = np.linalg.norm(targets[:, :, :3] - initial[:, :3], axis=2)
+    dots = np.sum(targets[:, :, 3:] * initial[:, 3:], axis=2)
+    angles = 2 * np.arccos(np.clip(np.abs(dots), 0., 1.))
+    report = {"max_translation_mm": float(drift.max() * 1000),
+              "max_rotation_deg": float(np.rad2deg(angles.max())),
+              "guardrail_warnings": result["guardrail_warnings"]}
+    print(f"[phase3a] Track 1 zero motion {report}", flush=True)
+    # Numerical tolerance for the float32 state, independent of physical tracking error.
+    if not (drift.max() < 1e-6 and angles.max() < 1e-6) or result["guardrail_warnings"]:
+        raise RuntimeError("Track 1 zero-motion targets differ from the SDK capture")
+    return report
+
+
 def _save_rgb_png(rgb: np.ndarray, path: Path) -> None:
     bgr = cv2.cvtColor(np.ascontiguousarray(rgb, dtype=np.uint8), cv2.COLOR_RGB2BGR)
     if not cv2.imwrite(str(path), bgr):
@@ -66,6 +86,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--hpu-url", default=None, help="HPU bridge URL (e.g. tcp://192.168.1.88:8780)")
     p.add_argument("--config", default=None, help="Path to g1_station.json")
+    p.add_argument("--track", choices=("track1", "track2"), help="Read-only adapter path (default: station config)")
     p.add_argument("--save-dir", default=None, help="Directory to save rectified PNGs and info.json")
     p.add_argument("--duration-s", type=float, default=1.0, help="Seconds to sample camera FPS")
     p.add_argument(
@@ -99,6 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     cfg = load_station_config(args.config)
     hpu_url = args.hpu_url or cfg.hpu_url
+    track = args.track or cfg.track
 
     mock_handle: Any = None
     mock_backend: MockG1Backend | None = None
@@ -112,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
                 port=0,
                 backend=mock_backend,
                 readonly=True,
-                track="track2",
+                track=track,
                 config_path=args.config,
             )
             hpu_url = mock_handle.url
@@ -121,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
         station = GalbotG1RealStation(
             config_path=args.config,
             hpu_url=hpu_url,
+            track=track,
             readonly=True,
             view=False,
         )
@@ -136,12 +159,13 @@ def main(argv: list[str] | None = None) -> int:
         )
         cap = station.capture()
         images = cap["images"]
-        q16 = station._q16_meas.copy()
-        (p_l, _), (p_r, _) = station.kin.tcp_poses(q16)
+        p_l = cap["state"][:3] - station.delta_t
+        p_r = cap["state"][10:13] - station.delta_t
         z_table = float(cfg.z_table_g1)
 
         info: dict[str, Any] = {
             "hpu_url": hpu_url,
+            "track": track,
             "connected": bool(station.client.connected),
             "station_readonly": bool(station.readonly),
             "hpu_readonly": bool(station.hpu_readonly),
@@ -174,6 +198,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[phase3a] CALIB_WARNING: {warn}", flush=True)
 
         if args.dry_run_action:
+            if track == "track1":
+                info["dry_run_checks"]["zero_motion"] = _check_wbc_hold(station, cap)
             checks = [
                 ("lift_plus_z", (0.0, 0.0, 0.03), 0.0),
                 ("move_plus_y_left", (0.0, 0.03, 0.0), 0.0),

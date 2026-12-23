@@ -42,6 +42,7 @@ class GuardrailConfig:
     tracking_error_duration_s: float = 0.05
     wbc_leg_drift_rad: float = 0.03
     wbc_head_drift_rad: float = 0.03
+    track1_finger_clearance_m: float = 0.010
 
     @classmethod
     def for_real_dry_run(cls, z_table_g1: float = 0.72) -> GuardrailConfig:
@@ -208,6 +209,47 @@ class SafetyGuardrails:
             reasons=reasons,
             fault_tripped=fault_tripped,
         )
+
+    def check_joint_path(self, kin, start, end, *, policy: bool = True) -> str | None:
+        """Sample the interpolated joint path and finger opening range before dispatch."""
+        a, b = np.asarray(start, dtype=np.float64), np.asarray(end, dtype=np.float64)
+        if a.shape != (16,) or b.shape != (16,) or not np.isfinite([a, b]).all():
+            return "nonfinite joint path"
+        cfg = self.config
+        count = max(1, int(np.ceil(np.max(np.abs((b-a)[_ARM_JOINT_INDICES])) / .025)))
+        grip_count = max(1, int(np.ceil(np.max(np.abs((b-a)[_GRIPPER_INDICES])) / .10)))
+        for t in np.linspace(0., 1., count+1):
+            q = a + t*(b-a)
+            (left, _), (right, _) = kin.tcp_poses(q)
+            if policy:
+                # The FK result must satisfy the original fence without any Cartesian clipping.
+                outcome = self.check_tcp_targets(left, right)
+                if not outcome.accepted or outcome.warnings:
+                    return f"FK workspace/height: {outcome.reasons or outcome.warnings}"
+            if min(p[2] for p in kin.elbow_positions(q)) < cfg.z_table_g1 + .01:
+                return "FK elbow clearance"
+            # Gripper RPCs are independent of arm playback, so check every sampled opening
+            # across the commanded range at each sampled arm pose.
+            for grip_t in np.linspace(0., 1., grip_count+1):
+                q[_GRIPPER_INDICES] = a[_GRIPPER_INDICES] + grip_t*(b-a)[_GRIPPER_INDICES]
+                tip = min(kin.finger_min_z(q))
+                if tip < cfg.z_table_g1 + .005:
+                    return f"FK finger clearance: {tip:.4f} m < {cfg.z_table_g1 + .005:.4f} m"
+        return None
+
+    def check_ik_knots(self, kin, seed, knots, goals) -> str | None:
+        previous = seed
+        for index, (row, goal) in enumerate(zip(knots, goals)):
+            for (p, r), (target, rotation, _) in zip(kin.tcp_poses(row), goal):
+                distance = np.linalg.norm(p-target)
+                angle = np.arccos(np.clip((np.trace(r.T @ rotation)-1)/2, -1., 1.))
+                if distance >= .002 or angle > np.deg2rad(12):
+                    return f"IK residual row {index}: {distance*1000:.1f} mm, {np.rad2deg(angle):.1f} deg"
+            issue = self.check_joint_path(kin, previous, row)
+            if issue:
+                return f"row {index}: {issue}"
+            previous = row
+        return None
 
     def filter_joint_command(
         self,

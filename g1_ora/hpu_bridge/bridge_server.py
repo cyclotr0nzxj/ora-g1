@@ -27,6 +27,7 @@ from g1_ora.hpu_bridge.backend import (
     CAMERA_KEYS,
     DEFAULT_LEFT_ARM_Q,
     DEFAULT_RIGHT_ARM_Q,
+    W_MAX_M,
     GalbotSdkBackend,
     MockG1Backend,
     RobotHardwareBackend,
@@ -66,6 +67,38 @@ RIGHT_ARM_BOUNDS: Tuple[Tuple[float, float], ...] = (
 
 ARM14_BOUNDS: Tuple[Tuple[float, float], ...] = LEFT_ARM_BOUNDS + RIGHT_ARM_BOUNDS
 
+# Conservative leg/head bounds matching scripts/g1_pose_helper.py.
+LEG_BOUNDS: Tuple[Tuple[float, float], ...] = (
+    (0.0, 0.93),
+    (0.0, 2.55),
+    (0.0, 2.30),
+    (-1.55, 1.55),
+    (-0.15, 0.15),
+)
+
+HEAD_BOUNDS: Tuple[Tuple[float, float], ...] = (
+    (-1.50, 1.50),
+    (-0.21, 0.49),
+)
+
+MOVE_HOME_ARM_SPEED_HARD_CAP: float = 0.15
+MOVE_HOME_LEG_HEAD_SPEED_HARD_CAP: float = 0.08
+MOVE_HOME_LEG_HEAD_SKIP_EPS_RAD: float = 0.02
+
+RECOVERABLE_HOME_FAULTS: FrozenSet[str] = frozenset(
+    ("wbc_torso_head_drift", "heartbeat_timeout", "cartesian_guard", "joint_guard")
+)
+
+VALID_MOVE_HOME_ARM_ORDERS: FrozenSet[Tuple[str, ...]] = frozenset(
+    (
+        ("both",),
+        ("left_arm", "right_arm"),
+        ("right_arm", "left_arm"),
+        ("left_arm",),
+        ("right_arm",),
+    )
+)
+
 WRITE_OPS: FrozenSet[str] = frozenset(
     ("cmd_joints", "cmd_joints_batch", "cmd_ee_wbc", "cmd_gripper", "move_home")
 )
@@ -86,6 +119,7 @@ class BridgeSafetyConfig:
     """Independent server-side safety guardrails enforced when control is enabled."""
 
     z_table_g1: float = 0.72
+    z_table_sdk_m: Optional[float] = None
     z_margin: float = 0.050
     strict_z_floor: bool = False
     torso_x_max: float = 0.25
@@ -111,7 +145,7 @@ class BridgeSafetyConfig:
         "left_arm_end_effector_mount_link",
         "right_arm_end_effector_mount_link",
     )
-    reference_frames: Tuple[str, str] = ("base_link", "base_link")
+    reference_frames: Tuple[str, str] = ("world", "world")
     mount_to_grasp_offset: Tuple[float, float, float] = (
         MOUNT_TO_TCP_OFFSET_X + DEFAULT_TCP_TO_GRASP_OFFSET[0],
         DEFAULT_TCP_TO_GRASP_OFFSET[1],
@@ -124,11 +158,23 @@ class BridgeSafetyConfig:
     def z_floor(self) -> float:
         return float(self.z_table_g1 + self.z_margin)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def z_table_for_track(self, track: str) -> float:
+        if track == "track1" and self.z_table_sdk_m is not None:
+            return float(self.z_table_sdk_m)
+        return float(self.z_table_g1)
+
+    def z_floor_for_track(self, track: str) -> float:
+        return float(self.z_table_for_track(track) + self.z_margin)
+
+    def to_dict(self, track: str = "track2") -> Dict[str, Any]:
         return {
             "z_table_g1": self.z_table_g1,
+            "z_table_sdk_m": self.z_table_sdk_m,
             "z_margin": self.z_margin,
-            "z_floor": self.z_floor,
+            "strict_z_floor": self.strict_z_floor,
+            "z_floor": self.z_floor_for_track(track),
+            "z_floor_track1": self.z_floor_for_track("track1"),
+            "z_floor_track2": self.z_floor_for_track("track2"),
             "torso_x_max": self.torso_x_max,
             "torso_y_abs": self.torso_y_abs,
             "workspace_x_min": self.workspace_x_min,
@@ -182,6 +228,20 @@ class BridgeSafetyConfig:
                     setattr(cfg, key, float(val))
         t1 = data.get("track1_wbc")
         if isinstance(t1, dict):
+            z_sdk = t1.get("z_table_sdk_m")
+            if z_sdk is not None:
+                if (
+                    isinstance(z_sdk, bool)
+                    or not isinstance(z_sdk, (int, float))
+                    or not math.isfinite(float(z_sdk))
+                ):
+                    raise ValueError("track1_wbc.z_table_sdk_m must be a finite number")
+                z_sdk_f = float(z_sdk)
+                if not (0.1 < z_sdk_f < 1.5):
+                    raise ValueError(
+                        "track1_wbc.z_table_sdk_m must be in (0.1, 1.5), got %r" % (z_sdk_f,)
+                    )
+                cfg.z_table_sdk_m = z_sdk_f
             if isinstance(t1.get("leg_drift_fault_rad"), (int, float)):
                 cfg.wbc_leg_drift_rad = float(t1["leg_drift_fault_rad"])
             if isinstance(t1.get("head_drift_fault_rad"), (int, float)):
@@ -434,6 +494,7 @@ class HpuBridgeServer:
         self.enable_wrist_depth = bool(enable_wrist_depth)
 
         self._held = False
+        self._homing = False
         self._control_active = False
         self._faults: Dict[str, str] = {}
         self._last_client_traffic_ts = time.monotonic()
@@ -482,26 +543,30 @@ class HpuBridgeServer:
 
     def _trigger_hold(self, reason: str, latch_fault: bool = False, fault_key: Optional[str] = None) -> None:
         """Hold robot in place safely (Track 1: clear EE cmd with hold=True; Track 2: hold q_meas)."""
+        already_held = self._held
         self._held = True
         self._control_active = False
         if latch_fault:
             key = fault_key if fault_key is not None else reason
             self._faults[key] = reason
-        if self.readonly:
+        if self.readonly or already_held:
             return
         try:
             if self.track == "track1":
-                self.backend.clear_end_effector_command(hold=True)
+                res = self.backend.clear_end_effector_command(hold=True)
             else:
                 st = self.backend.get_state()
                 q14 = list(st["left_arm"]) + list(st["right_arm"])
-                if len(q14) == 14 and _is_finite_seq(q14, 14):
-                    self.backend.set_joint_commands(q14, time_from_start_s=0.0)
+                if not st.get("feedback_valid", True) or not _is_finite_seq(q14, 14):
+                    raise RuntimeError("hold has no valid measured joints")
+                res = self.backend.set_joint_commands(q14, time_from_start_s=0.0)
+            if str(res.get("status", "")).upper() != "SUCCESS":
+                raise RuntimeError("hold SDK result: %s" % (res,))
         except Exception as exc:
             self._faults["hold_error"] = "%s: %s" % (type(exc).__name__, exc)
 
     def _check_wbc_drift(self, state: Dict[str, Any]) -> Optional[str]:
-        if self.readonly or self.track != "track1" or self._held:
+        if self.readonly or self.track != "track1" or self._held or self._homing:
             return None
         if self._leg_ref is None or self._head_ref is None:
             self._latch_torso_head_ref(state)
@@ -603,6 +668,7 @@ class HpuBridgeServer:
                 not self.readonly
                 and self._control_active
                 and not self._held
+                and not self._homing
                 and (now - self._last_client_traffic_ts) > self.safety.heartbeat_timeout_s
             ):
                 elapsed = now - self._last_client_traffic_ts
@@ -614,6 +680,8 @@ class HpuBridgeServer:
 
             # 2. Sample state + enforce Track 1 leg/head drift latch.
             state = self.backend.get_state()
+            if not state.get("feedback_valid", True) and not self.readonly and not self._held:
+                self._trigger_hold("invalid SDK feedback", latch_fault=True, fault_key="feedback")
             self._check_wbc_drift(state)
 
             # 3. Push lightweight 60 Hz JSON state packets + 30 Hz camera frame packets.
@@ -634,6 +702,8 @@ class HpuBridgeServer:
                         "wbc_poses": state["wbc_poses"],
                         "frame_ts": frame_ts,
                         "feedback_ts": state["feedback_ts"],
+                        "feedback_valid": state.get("feedback_valid", True),
+                        "feedback_error": state.get("feedback_error"),
                         "held": self._held,
                         "faults": dict(self._faults),
                         "readonly": self.readonly,
@@ -652,6 +722,8 @@ class HpuBridgeServer:
                         "gripper_widths_m": state["gripper_widths_m"],
                         "wbc_poses": state["wbc_poses"],
                         "feedback_ts": state["feedback_ts"],
+                        "feedback_valid": state.get("feedback_valid", True),
+                        "feedback_error": state.get("feedback_error"),
                         "held": self._held,
                         "faults": dict(self._faults),
                         "readonly": self.readonly,
@@ -782,7 +854,7 @@ class HpuBridgeServer:
             cleaned.append(vals)
 
         s = self.safety
-        z_floor = s.z_floor
+        z_floor = s.z_floor_for_track("track1")
         warnings: List[str] = []
         p_m_l = np.asarray(cleaned[0][:3], dtype=np.float64)
         p_m_r = np.asarray(cleaned[1][:3], dtype=np.float64)
@@ -904,7 +976,24 @@ class HpuBridgeServer:
         out_r = [float(p_m_r[0]), float(p_m_r[1]), float(p_m_r[2])] + cleaned[1][3:7]
         return True, [out_l, out_r], warnings, None, False
 
+    def _sdk_fault(self, op: str, result: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        if str(result.get("status", "")).upper() == "SUCCESS":
+            return None
+        detail = "%s SDK result: %s" % (op, result)
+        print("[bridge] SDK_STATUS wall_s=%.6f monotonic_s=%.6f %s" % (time.time(), time.monotonic(), detail), flush=True)
+        self._trigger_hold(detail, latch_fault=True, fault_key="sdk_" + op)
+        return {"op": op, "ok": False, "error": detail, "held": True,
+                "faults": dict(self._faults), "result": result}
+
     async def _dispatch(self, op: str, msg: Dict[str, Any], conn: _ClientConn) -> Dict[str, Any]:
+        try:
+            return await self._dispatch_command(op, msg, conn)
+        except Exception as exc:
+            if op not in WRITE_OPS:
+                raise
+            return self._sdk_fault(op, {"status": "EXCEPTION", "detail": str(exc)})
+
+    async def _dispatch_command(self, op: str, msg: Dict[str, Any], conn: _ClientConn) -> Dict[str, Any]:
         # Hard physical --readonly lock: reject ALL write ops BEFORE touching backend.
         if op in WRITE_OPS and self.readonly:
             return {
@@ -936,7 +1025,7 @@ class HpuBridgeServer:
                 "held": self._held,
                 "faults": dict(self._faults),
                 "wbc_ready": bool(st.get("wbc_ready", False)),
-                "safety": self.safety.to_dict(),
+                "safety": self.safety.to_dict(self.track),
                 "enable_wrist_depth": self.enable_wrist_depth,
                 "info": self.backend.get_info(),
             }
@@ -963,6 +1052,8 @@ class HpuBridgeServer:
                 "gripper_widths_m": st["gripper_widths_m"],
                 "wbc_poses": st["wbc_poses"],
                 "feedback_ts": st["feedback_ts"],
+                "feedback_valid": st.get("feedback_valid", True),
+                "feedback_error": st.get("feedback_error"),
                 "wbc_ready": bool(st.get("wbc_ready", False)),
                 "held": self._held,
                 "faults": dict(self._faults),
@@ -982,7 +1073,13 @@ class HpuBridgeServer:
             self._last_ee_pos = None
             if target == "track1":
                 self._latch_torso_head_ref(st)
-            return {"op": "set_track", "ok": True, "track": self.track, "wbc_ready": wbc_ready}
+            return {
+                "op": "set_track",
+                "ok": True,
+                "track": self.track,
+                "wbc_ready": wbc_ready,
+                "safety": self.safety.to_dict(self.track),
+            }
 
         if op == "hold":
             self._trigger_hold("client_hold", latch_fault=False)
@@ -995,12 +1092,18 @@ class HpuBridgeServer:
             }
 
         if op == "resume":
+            if any(k.startswith("sdk_") or k == "hold_error" for k in self._faults) and not msg.get("ack_sdk_fault"):
+                return {"op": op, "ok": False, "held": True, "faults": dict(self._faults),
+                        "error": "SDK fault requires explicit acknowledgement after controller recovery"}
+            st = self.backend.get_state()
+            if not st.get("feedback_valid", True):
+                return {"op": op, "ok": False, "held": True, "faults": dict(self._faults),
+                        "error": "invalid joint/gripper feedback"}
             self._faults.clear()
             self._held = False
             self._control_active = False
             self._last_client_traffic_ts = time.monotonic()
             self._last_ee_pos = None
-            st = self.backend.get_state()
             if self.track == "track1":
                 self._latch_torso_head_ref(st)
             return {
@@ -1013,18 +1116,39 @@ class HpuBridgeServer:
             }
 
         if op in WRITE_OPS:
-            if self._held or self._faults:
-                print(
-                    "[bridge] REJECT op=%s held=%s faults=%s" % (op, self._held, dict(self._faults)),
-                    flush=True,
-                )
+            if self._homing:
                 return {
                     "op": op,
                     "ok": False,
-                    "error": "bridge is held/faulted; call 'resume' before sending write commands",
+                    "error": "move_home already in progress",
                     "held": self._held,
                     "faults": dict(self._faults),
                 }
+            if self._held or self._faults:
+                allow_home_recovery = (
+                    op == "move_home"
+                    and bool(msg.get("allow_recovery", False))
+                    and not any(k.startswith("sdk_") or k in ("hold_error", "feedback") for k in self._faults)
+                    and all(k in RECOVERABLE_HOME_FAULTS for k in self._faults)
+                )
+                if not allow_home_recovery:
+                    print(
+                        "[bridge] REJECT op=%s held=%s faults=%s" % (op, self._held, dict(self._faults)),
+                        flush=True,
+                    )
+                    return {
+                        "op": op,
+                        "ok": False,
+                        "error": "bridge is held/faulted; call 'resume' before sending write commands",
+                        "held": self._held,
+                        "faults": dict(self._faults),
+                    }
+
+        write_state = self.backend.get_state() if op in WRITE_OPS else {}
+        if op in WRITE_OPS and not write_state.get("feedback_valid", True):
+            self._trigger_hold("invalid SDK feedback", latch_fault=True, fault_key="feedback")
+            return {"op": op, "ok": False, "held": True, "faults": dict(self._faults),
+                    "error": "invalid SDK feedback"}
 
         if op == "cmd_joints":
             if self.track != "track2":
@@ -1041,9 +1165,11 @@ class HpuBridgeServer:
                 return {"op": op, "ok": False, "error": "missing 'q14' (or 'left_arm'+'right_arm')"}
             if not isinstance(raw_q14, (list, tuple)):
                 return {"op": op, "ok": False, "error": "q14 must be a list of 14 floats"}
-            st = self.backend.get_state()
+            st = write_state
             q_meas = list(st["left_arm"]) + list(st["right_arm"])
             ok, clamped, warnings, err, trip = self._validate_and_clamp_q14(raw_q14, q_meas)
+            if ok and warnings and msg.get("strict"):
+                ok, trip, err = False, True, "joint command would require HPU clamp"
             if not ok:
                 print(
                     "[bridge] REJECT op=cmd_joints trip=%s err=%s warnings=%s" % (trip, err, warnings),
@@ -1065,8 +1191,9 @@ class HpuBridgeServer:
             self._active_client = conn
             self._control_active = True
             res = self.backend.set_joint_commands(clamped, time_from_start_s=tfs)
-            if str(res.get("status", "SUCCESS")).upper() != "SUCCESS":
-                print("[bridge] SDK_STATUS op=cmd_joints res=%s" % (res,), flush=True)
+            failure = self._sdk_fault(op, res)
+            if failure is not None:
+                return failure
             return {"op": op, "ok": True, "q14": clamped, "warnings": warnings, "result": res}
 
         if op == "cmd_joints_batch":
@@ -1093,7 +1220,7 @@ class HpuBridgeServer:
                     return {"op": op, "ok": False, "error": "times_from_start_s must be finite floats"}
                 times = [float(t) for t in raw_times]
 
-            st = self.backend.get_state()
+            st = write_state
             q_ref = list(st["left_arm"]) + list(st["right_arm"])
             clamped_pts: List[List[float]] = []
             warnings_all: List[str] = []
@@ -1102,6 +1229,8 @@ class HpuBridgeServer:
                     return {"op": op, "ok": False, "error": "point %d must be a list of 14 floats" % (idx,)}
                 ok, clamped, warns, err, trip = self._validate_and_clamp_q14(row, q_ref)
                 warnings_all.extend(["p%d:%s" % (idx, w) for w in warns])
+                if ok and warns and msg.get("strict"):
+                    ok, trip, err = False, True, "joint batch would require HPU clamp"
                 if not ok:
                     if trip:
                         self._trigger_hold(
@@ -1122,8 +1251,9 @@ class HpuBridgeServer:
             self._active_client = conn
             self._control_active = True
             res = self.backend.set_joint_commands_batch(clamped_pts, times)
-            if str(res.get("status", "SUCCESS")).upper() != "SUCCESS":
-                print("[bridge] SDK_STATUS op=cmd_joints_batch res=%s" % (res,), flush=True)
+            failure = self._sdk_fault(op, res)
+            if failure is not None:
+                return failure
             return {
                 "op": op,
                 "ok": True,
@@ -1140,7 +1270,7 @@ class HpuBridgeServer:
                     "ok": False,
                     "error": "cmd_ee_wbc requires track='track1' (current=%r)" % (self.track,),
                 }
-            st = self.backend.get_state()
+            st = write_state
             if not bool(st.get("wbc_ready", False)):
                 return {"op": op, "ok": False, "error": _WBC_MISSING_MSG, "wbc_ready": False}
             drift_err = self._check_wbc_drift(st)
@@ -1185,6 +1315,9 @@ class HpuBridgeServer:
                 np.asarray(clamped_poses[1][:3], dtype=np.float64),
             )
             res = self.backend.set_end_effector_command(clamped_poses, ee_frames, ref_frames)
+            failure = self._sdk_fault(op, res)
+            if failure is not None:
+                return failure
             return {
                 "op": op,
                 "ok": True,
@@ -1243,8 +1376,9 @@ class HpuBridgeServer:
                 effort=e,
                 is_blocking=is_blocking,
             )
-            if str(res.get("status", "SUCCESS")).upper() != "SUCCESS":
-                print("[bridge] SDK_STATUS op=cmd_gripper side=%s res=%s" % (ee, res), flush=True)
+            failure = self._sdk_fault(op, res)
+            if failure is not None:
+                return failure
             return {
                 "op": op,
                 "ok": True,
@@ -1264,7 +1398,7 @@ class HpuBridgeServer:
                 return {"op": op, "ok": False, "error": "q14 must be 14 finite floats"}
             else:
                 target_q14 = [float(x) for x in raw_q14]
-            warnings = []
+            warnings: List[str] = []
             for i in range(14):
                 lo, hi = ARM14_BOUNDS[i]
                 if target_q14[i] < lo:
@@ -1273,30 +1407,270 @@ class HpuBridgeServer:
                 elif target_q14[i] > hi:
                     target_q14[i] = hi
                     warnings.append("j%d:bound_clamp" % (i,))
+
+            raw_leg_q = msg.get("leg_q")
+            target_leg: Optional[List[float]] = None
+            if raw_leg_q is not None:
+                if not isinstance(raw_leg_q, (list, tuple)) or not _is_finite_seq(raw_leg_q, 5):
+                    return {"op": op, "ok": False, "error": "leg_q must be 5 finite floats"}
+                target_leg = [float(x) for x in raw_leg_q]
+                for i in range(5):
+                    lo, hi = LEG_BOUNDS[i]
+                    if target_leg[i] < lo:
+                        target_leg[i] = lo
+                        warnings.append("leg%d:bound_clamp" % (i,))
+                    elif target_leg[i] > hi:
+                        target_leg[i] = hi
+                        warnings.append("leg%d:bound_clamp" % (i,))
+
+            raw_head_q = msg.get("head_q")
+            target_head: Optional[List[float]] = None
+            if raw_head_q is not None:
+                if not isinstance(raw_head_q, (list, tuple)) or not _is_finite_seq(raw_head_q, 2):
+                    return {"op": op, "ok": False, "error": "head_q must be 2 finite floats"}
+                target_head = [float(x) for x in raw_head_q]
+                for i in range(2):
+                    lo, hi = HEAD_BOUNDS[i]
+                    if target_head[i] < lo:
+                        target_head[i] = lo
+                        warnings.append("head%d:bound_clamp" % (i,))
+                    elif target_head[i] > hi:
+                        target_head[i] = hi
+                        warnings.append("head%d:bound_clamp" % (i,))
+
+            arm_cap = min(self.safety.move_home_max_speed_rad_s, MOVE_HOME_ARM_SPEED_HARD_CAP)
             speed = float(msg.get("speed_rad_s", 0.12))
             if not math.isfinite(speed) or speed <= 0.0:
                 speed = 0.12
-            if speed > self.safety.move_home_max_speed_rad_s:
-                speed = self.safety.move_home_max_speed_rad_s
+            if speed > arm_cap:
+                speed = arm_cap
                 warnings.append("speed_clamp")
+
+            leg_head_speed = float(msg.get("leg_head_speed_rad_s", 0.08))
+            if not math.isfinite(leg_head_speed) or leg_head_speed <= 0.0:
+                leg_head_speed = 0.08
+            if leg_head_speed > MOVE_HOME_LEG_HEAD_SPEED_HARD_CAP:
+                leg_head_speed = MOVE_HOME_LEG_HEAD_SPEED_HARD_CAP
+                warnings.append("leg_head_speed_clamp")
+
+            open_grippers = bool(msg.get("open_grippers", False))
+            g_vel = float(msg.get("gripper_velocity_mps", 0.1))
+            if not math.isfinite(g_vel) or g_vel <= 0.0:
+                g_vel = 0.1
+            g_vel = max(self.safety.gripper_velocity_min_mps, min(self.safety.gripper_velocity_max_mps, g_vel))
+            g_eff = float(msg.get("gripper_effort", 10.0))
+            if not math.isfinite(g_eff) or g_eff <= 0.0:
+                g_eff = 10.0
+            g_eff = min(self.safety.gripper_effort_max, g_eff)
+
+            raw_arm_order = msg.get("arm_order")
+            if raw_arm_order is not None:
+                if not isinstance(raw_arm_order, (list, tuple)) or not raw_arm_order:
+                    return {"op": op, "ok": False, "error": "arm_order must be a non-empty list"}
+                arm_order: Tuple[str, ...] = tuple(str(x) for x in raw_arm_order)
+                if arm_order not in VALID_MOVE_HOME_ARM_ORDERS:
+                    return {"op": op, "ok": False, "error": "invalid arm_order: %r" % (raw_arm_order,)}
+            else:
+                arm_order = ("both",)
+
+            use_staged = (
+                (target_leg is not None)
+                or (target_head is not None)
+                or open_grippers
+                or (raw_arm_order is not None)
+            )
+            if use_staged and raw_arm_order is None:
+                arm_order = ("left_arm", "right_arm")
+
             timeout_s = max(0.5, float(msg.get("timeout_s", 15.0)))
             is_blocking = bool(msg.get("is_blocking", True))
             self._active_client = conn
             self._control_active = True
+            self._homing = True
+            steps_executed: List[Dict[str, Any]] = []
             assert self._loop is not None
-            res = await self._loop.run_in_executor(
-                None,
-                self.backend.set_joint_positions,
-                target_q14,
-                speed,
-                timeout_s,
-                is_blocking,
-            )
+
+            def _is_ok_res(step_res: Dict[str, Any]) -> bool:
+                return str(step_res.get("status", "")).upper() in ("SUCCESS", "OK")
+
+            def _execute_staged_home() -> Dict[str, Any]:
+                if self.track == "track1":
+                    clr = self.backend.clear_end_effector_command(hold=True)
+                    steps_executed.append({"group": "clear_wbc", "skipped": False, "status": clr.get("status")})
+                    if not _is_ok_res(clr):
+                        return clr
+                cur_st = self.backend.get_state()
+                if open_grippers:
+                    for side in ("left", "right"):
+                        gres = self.backend.set_gripper_command(
+                            side,
+                            W_MAX_M,
+                            velocity_mps=g_vel,
+                            effort=g_eff,
+                            is_blocking=False,
+                        )
+                        steps_executed.append(
+                            {"group": "%s_gripper" % side, "skipped": False, "status": gres.get("status")}
+                        )
+                        if not _is_ok_res(gres):
+                            return gres
+                if target_leg is not None:
+                    cur_leg = cur_st.get("leg_q", [])
+                    leg_delta = (
+                        max(abs(t - float(c)) for t, c in zip(target_leg, cur_leg))
+                        if len(cur_leg) == 5
+                        else 1.0
+                    )
+                    if leg_delta > MOVE_HOME_LEG_HEAD_SKIP_EPS_RAD:
+                        step_timeout = max(15.0, min(60.0, (leg_delta / leg_head_speed) + 8.0))
+                        lres = self.backend.set_group_positions(
+                            "leg",
+                            target_leg,
+                            speed_rad_s=leg_head_speed,
+                            timeout_s=step_timeout,
+                            is_blocking=is_blocking,
+                        )
+                        steps_executed.append(
+                            {
+                                "group": "leg",
+                                "skipped": False,
+                                "max_delta_rad": round(leg_delta, 6),
+                                "speed_rad_s": leg_head_speed,
+                                "status": lres.get("status"),
+                            }
+                        )
+                        if not _is_ok_res(lres):
+                            return lres
+                    else:
+                        steps_executed.append(
+                            {"group": "leg", "skipped": True, "max_delta_rad": round(leg_delta, 6)}
+                        )
+                if target_head is not None:
+                    cur_head = cur_st.get("head_q", [])
+                    head_delta = (
+                        max(abs(t - float(c)) for t, c in zip(target_head, cur_head))
+                        if len(cur_head) == 2
+                        else 1.0
+                    )
+                    if head_delta > MOVE_HOME_LEG_HEAD_SKIP_EPS_RAD:
+                        step_timeout = max(15.0, min(60.0, (head_delta / leg_head_speed) + 8.0))
+                        hres = self.backend.set_group_positions(
+                            "head",
+                            target_head,
+                            speed_rad_s=leg_head_speed,
+                            timeout_s=step_timeout,
+                            is_blocking=is_blocking,
+                        )
+                        steps_executed.append(
+                            {
+                                "group": "head",
+                                "skipped": False,
+                                "max_delta_rad": round(head_delta, 6),
+                                "speed_rad_s": leg_head_speed,
+                                "status": hres.get("status"),
+                            }
+                        )
+                        if not _is_ok_res(hres):
+                            return hres
+                    else:
+                        steps_executed.append(
+                            {"group": "head", "skipped": True, "max_delta_rad": round(head_delta, 6)}
+                        )
+                last_res: Dict[str, Any] = {"status": "SUCCESS"}
+                for grp in arm_order:
+                    if grp == "both":
+                        cur_arms = list(cur_st.get("left_arm", [])) + list(cur_st.get("right_arm", []))
+                        arm_delta = (
+                            max(abs(t - float(c)) for t, c in zip(target_q14, cur_arms))
+                            if len(cur_arms) == 14
+                            else 1.0
+                        )
+                        step_timeout = max(timeout_s, min(60.0, (arm_delta / speed) + 8.0))
+                        ares = self.backend.set_joint_positions(
+                            target_q14,
+                            speed,
+                            step_timeout,
+                            is_blocking,
+                        )
+                    elif grp == "left_arm":
+                        cur_arm = cur_st.get("left_arm", [])
+                        arm_delta = (
+                            max(abs(t - float(c)) for t, c in zip(target_q14[:7], cur_arm))
+                            if len(cur_arm) == 7
+                            else 1.0
+                        )
+                        step_timeout = max(timeout_s, min(60.0, (arm_delta / speed) + 8.0))
+                        ares = self.backend.set_group_positions(
+                            "left_arm",
+                            target_q14[:7],
+                            speed_rad_s=speed,
+                            timeout_s=step_timeout,
+                            is_blocking=is_blocking,
+                        )
+                    else:
+                        cur_arm = cur_st.get("right_arm", [])
+                        arm_delta = (
+                            max(abs(t - float(c)) for t, c in zip(target_q14[7:14], cur_arm))
+                            if len(cur_arm) == 7
+                            else 1.0
+                        )
+                        step_timeout = max(timeout_s, min(60.0, (arm_delta / speed) + 8.0))
+                        ares = self.backend.set_group_positions(
+                            "right_arm",
+                            target_q14[7:14],
+                            speed_rad_s=speed,
+                            timeout_s=step_timeout,
+                            is_blocking=is_blocking,
+                        )
+                    steps_executed.append(
+                        {
+                            "group": grp,
+                            "skipped": False,
+                            "max_delta_rad": round(arm_delta, 6),
+                            "speed_rad_s": speed,
+                            "status": ares.get("status"),
+                        }
+                    )
+                    last_res = ares
+                    if not _is_ok_res(ares):
+                        return ares
+                return last_res
+
+            try:
+                if not use_staged:
+                    res = await self._loop.run_in_executor(
+                        None,
+                        self.backend.set_joint_positions,
+                        target_q14,
+                        speed,
+                        timeout_s,
+                        is_blocking,
+                    )
+                else:
+                    res = await self._loop.run_in_executor(None, _execute_staged_home)
+            finally:
+                self._homing = False
+            failure = self._sdk_fault(op, res)
+            if failure is not None:
+                return failure
+            post_st = self.backend.get_state()
+            self._faults.clear()
+            self._held = False
+            self._control_active = False
+            self._last_client_traffic_ts = time.monotonic()
+            self._last_ee_pos = None
+            if self.track == "track1":
+                self._latch_torso_head_ref(post_st)
             return {
                 "op": op,
                 "ok": True,
                 "q14": target_q14,
+                "leg_q": target_leg,
+                "head_q": target_head,
                 "speed_rad_s": speed,
+                "leg_head_speed_rad_s": leg_head_speed,
+                "arm_order": list(arm_order),
+                "steps": steps_executed,
                 "warnings": warnings,
                 "result": res,
             }
@@ -1580,12 +1954,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             flush=True,
         )
         print(
-            "HPU_BRIDGE_SAFETY z_table=%.3f z_margin=%.3f z_floor=%.3f max_tcp_step_m=%.3f "
+            "HPU_BRIDGE_SAFETY z_table=%.3f z_table_sdk=%s z_margin=%.3f z_floor=%.3f "
+            "z_floor_t1=%.3f z_floor_t2=%.3f max_tcp_step_m=%.3f "
             "max_joint_step_rad=%.3f min_inter_arm_dist=%.3f"
             % (
                 safety.z_table_g1,
+                "None" if safety.z_table_sdk_m is None else ("%.4f" % safety.z_table_sdk_m),
                 safety.z_margin,
-                safety.z_floor,
+                safety.z_floor_for_track(server.track),
+                safety.z_floor_for_track("track1"),
+                safety.z_floor_for_track("track2"),
                 safety.max_tcp_step_m,
                 safety.max_joint_step_rad,
                 safety.min_inter_arm_dist,

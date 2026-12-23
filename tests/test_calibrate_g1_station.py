@@ -9,6 +9,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
@@ -24,6 +25,34 @@ def _copy_config(tmp_path: Path) -> Path:
     dst = tmp_path / "g1_station.json"
     shutil.copy2(DEFAULT_CONFIG_PATH, dst)
     return dst
+
+
+def test_capture_wbc_home_requires_confirmation(tmp_path, monkeypatch) -> None:
+    path = _copy_config(tmp_path)
+    original = path.read_bytes()
+    backend = MockG1Backend(wbc_ready=True)
+    with start_bridge_in_thread(backend=backend, readonly=True, track="track1") as bridge:
+        args = ["--mode", "capture-wbc-home", "--config", str(path), "--hpu-url", bridge.url,
+                "--profile", "raised", "--samples", "4"]
+        assert calib.main(args) == 0
+        assert path.read_bytes() == original
+        monkeypatch.setattr("builtins.input", lambda _: "cancel")
+        assert calib.main(args + ["--write"]) == 1
+        assert path.read_bytes() == original
+        monkeypatch.setattr("builtins.input", lambda _: "HOME")
+        assert calib.main(args + ["--write"]) == 0
+        assert not backend.command_log
+    cfg = load_station_config(path)
+    home = cfg.track1_wbc.home_profiles["raised"]
+    for key in ("lee_pose", "ree_pose"):
+        np.testing.assert_allclose(home[key], backend.get_state()["wbc_poses"][key])
+    assert home["ee_frames"] == cfg.track1_wbc.ee_frames
+    assert home["reference_frames"] == cfg.track1_wbc.reference_frames
+    assert cfg.home_profiles == json.loads(original)["home_profiles"]
+    saved = path.read_bytes()
+    with pytest.raises(ValueError, match="Invalid Track 1 Home"):
+        calib.update_station_config_json(path, {"track1_wbc": {"home_profiles": {"raised": {"lee_pose": [0]*7}}}})
+    assert path.read_bytes() == saved
 
 
 def test_finger_tip_min_z_below_grasp_pad() -> None:

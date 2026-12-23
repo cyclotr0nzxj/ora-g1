@@ -488,3 +488,29 @@ class G1CameraPipeline:
             out[front, 1] = v
             out[front, 2] = in_bounds.astype(np.float64)
         return out
+
+
+    def validate_top_projection(self, points_base, pixels, T_base_from_cam_opt):
+        """Report held-out landmark pixel residuals for the effective rectified camera."""
+        points = np.asarray(points_base, dtype=np.float64)
+        measured = np.asarray(pixels, dtype=np.float64)
+        if points.ndim != 2 or points.shape[1] != 3 or len(points) < 4:
+            raise ValueError("At least four surveyed 3D landmarks are required")
+        if measured.shape != (len(points), 2) or not np.isfinite(points).all() or not np.isfinite(measured).all():
+            raise ValueError("Expected finite matching 3D landmarks and 2D pixels")
+        projected = self.project_base_points_to_top(points, T_base_from_cam_opt)
+        if not np.all(projected[:, 2]):
+            raise ValueError("At least one landmark is outside the rectified field of view")
+        error = projected[:, :2] - measured
+        norm = np.linalg.norm(error, axis=1)
+        return {
+            "count": len(points),
+            "rmse_px": float(np.sqrt(np.mean(norm**2))),
+            "max_error_px": float(np.max(norm)),
+            "mean_bias_px": error.mean(axis=0).tolist(),
+            "predicted_pixels": projected[:, :2].tolist(),
+            "residual_pixels": error.tolist(),
+            "K_rectified": self.top.K_new.tolist(),
+            "R_rectification": self.top.R_rect.tolist(),
+            "coverage": self.top.coverage(),
+        }

@@ -47,6 +47,18 @@ class LivePreviewStationServer(StationServer):
         self._idle_pool = ThreadPoolExecutor(1, thread_name_prefix="idle-preview")
         self._hello_seq: int = 0
 
+    def _rec_open(self, d, path=None):
+        super()._rec_open(d, path)
+        if hasattr(self.adapter, "control_record"):
+            rec = self.rec
+            rec.put("g1_calibration", d.get("g1_calibration", {}))
+            self.adapter.control_record = lambda data: rec.put("g1_control", data)
+
+    def _rec_detach(self):
+        if hasattr(self.adapter, "control_record"):
+            self.adapter.control_record = None
+        return super()._rec_detach()
+
     def _hello(self) -> dict:
         res = super()._hello()
         self._hello_seq += 1
@@ -238,7 +250,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--max-speed-scale",
         type=float,
         default=0.25,
-        help="Max playback speed cap for real G1 (0.25..1.0, default 0.25)",
+        help="Max playback speed cap for real G1 (0.10..1.0, default 0.25)",
     )
     p.add_argument(
         "--z-margin",

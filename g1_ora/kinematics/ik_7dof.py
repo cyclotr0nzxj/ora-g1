@@ -13,6 +13,9 @@ import mink
 import mujoco
 import numpy as np
 import numpy.typing as npt
+from scipy.optimize import minimize
+from scipy.spatial import ConvexHull
+from scipy.spatial.transform import Rotation
 
 from g1_ora.kinematics.frame_align import (
     DELTA_T_DEFAULT,
@@ -231,6 +234,22 @@ class G1ArmIK7DoF:
             int(self.full_model.body("right_arm_link4").id),
         )
 
+        self._finger_meshes = []
+        for side in ("left", "right"):
+            meshes = []
+            for geom in range(self.full_model.ngeom):
+                name = self.full_model.geom(geom).name
+                if name.startswith(side + "_gripper_") and "finger" in name and "collision" in name:
+                    mesh = self.full_model.geom_dataid[geom]
+                    if mesh < 0:
+                        raise ValueError(f"Unsupported finger collision geom {name}")
+                    start = self.full_model.mesh_vertadr[mesh]
+                    count = self.full_model.mesh_vertnum[mesh]
+                    meshes.append((geom, self.full_model.mesh_vert[start:start + count].astype(np.float64)))
+            if not meshes:
+                raise ValueError(f"Missing {side} finger collision meshes")
+            self._finger_meshes.append(meshes)
+
         self._arm_names = ("left", "right")
         self._tcp_names = ("left_gripper_tcp_link", "right_gripper_tcp_link")
         self._grasp_site_names = ("left_grasp_site", "right_grasp_site")
@@ -364,14 +383,22 @@ class G1ArmIK7DoF:
             raise ValueError(f"Invalid tightened elbow bounds for {side}_arm_joint4: {model.jnt_range[j4_id]}")
         return model
 
-    def _sync_full_data(self, q16: npt.ArrayLike) -> np.ndarray:
+    def _sync_full_data(
+        self,
+        q16: npt.ArrayLike,
+        *,
+        leg_q: npt.ArrayLike | None = None,
+        head_q: npt.ArrayLike | None = None,
+    ) -> np.ndarray:
         q = np.asarray(q16, dtype=np.float64)
         if q.shape != (16,) or not np.all(np.isfinite(q)):
             raise ValueError(f"q16 must be finite with shape (16,), got {q.shape}")
+        eff_leg = self.leg_q if leg_q is None else np.asarray(leg_q, dtype=np.float64)
+        eff_head = self.head_q if head_q is None else np.asarray(head_q, dtype=np.float64)
         with self._fk_lock:
             self.full_data.qpos[:] = 0.0
-            self.full_data.qpos[self._full_leg_qpos] = self.leg_q
-            self.full_data.qpos[self._full_head_qpos] = self.head_q
+            self.full_data.qpos[self._full_leg_qpos] = eff_leg
+            self.full_data.qpos[self._full_head_qpos] = eff_head
             self.full_data.qpos[self._full_arm_qpos[0]] = q[0:7]
             self.full_data.qpos[self._full_arm_qpos[1]] = q[8:15]
             for arm_idx, g_idx in enumerate(_GRIPPER_INDICES):
@@ -393,6 +420,41 @@ class G1ArmIK7DoF:
                 p_grasp = p_tcp + r_tcp @ T_TCP_TO_GRASP_OFFSET
                 poses.append((p_grasp, r_tcp))
             return poses[0], poses[1]
+
+    def finger_min_z(self, q16: npt.ArrayLike) -> tuple[float, float]:
+        """Lowest point of each finger collision mesh at the requested opening."""
+        with self._fk_lock:
+            self._sync_full_data(q16)
+            d = self.full_data
+            return tuple(min(float(np.min(vertices @ d.geom_xmat[gid].reshape(3, 3)[2]
+                                           + d.geom_xpos[gid, 2]))
+                             for gid, vertices in meshes) for meshes in self._finger_meshes)
+
+    def finger_envelopes(self) -> tuple[np.ndarray, np.ndarray]:
+        """Collision vertices in each grasp frame over the full gripper stroke.
+
+        WBC and gripper commands are asynchronous. Projecting the hull includes
+        partially closed positions even when measured and requested widths agree.
+        Only the relative geometry comes from FK, never the SDK table height.
+        """
+        clouds = [[], []]
+        q = G1_HOME_Q16.copy()
+        with self._fk_lock:
+            d = self.full_data
+            for opening in np.linspace(0., 1., 101):
+                q[[7, 15]] = opening
+                poses = self.tcp_poses(q)
+                mujoco.mj_fwdPosition(self.full_model, d)
+                for arm, (p, r) in enumerate(poses):
+                    for gid, vertices in self._finger_meshes[arm]:
+                        world = vertices @ d.geom_xmat[gid].reshape(3, 3).T + d.geom_xpos[gid]
+                        clouds[arm].append((world - p) @ r)
+
+        def hull(parts):
+            points = np.vstack(parts)
+            return points[ConvexHull(points).vertices]
+
+        return hull(clouds[0]), hull(clouds[1])
 
     def elbow_positions(self, q16: npt.ArrayLike) -> tuple[np.ndarray, np.ndarray]:
         """Compute full-model FK elbow positions (left_arm_link4, right_arm_link4) in base_link frame."""
@@ -496,6 +558,45 @@ class G1ArmIK7DoF:
             "converged": converged,
         }
 
+    def _solve_position_priority(self, arm_idx, p_goal, r_goal, seed, previous):
+        """Keep XYZ as an equality constraint and minimize orientation and posture error."""
+        model = self.arm_models[arm_idx]
+        data = mujoco.MjData(model)
+        site = model.site(self._grasp_site_names[arm_idx]).id
+        bounds = self._arm_bounds[arm_idx]
+        # Preserve the local IK branch. Starting at an existing limit is allowed
+        # to move inward, while the solution retains a small reserve.
+        lower = np.maximum(bounds[:, 0] + .01, seed - .12)
+        upper = np.minimum(bounds[:, 1] - .01, seed + .12)
+        guide = seed if previous is None else seed + .5 * (seed - previous)
+        home = self._home_q16[_ARM_SLICES[arm_idx]]
+        def fk(q):
+            data.qpos[:] = q
+            mujoco.mj_kinematics(model, data)
+            return data.site_xpos[site], data.site_xmat[site].reshape(3, 3)
+        def pos(q):
+            return fk(q)[0] - p_goal
+        def jac(q):
+            fk(q)
+            jacp = np.zeros((3, 7))
+            mujoco.mj_comPos(model, data)
+            mujoco.mj_jacSite(model, data, jacp, None, site)
+            return jacp
+        def objective(q):
+            _, r = fk(q)
+            angle = Rotation.from_matrix(r.T @ r_goal).magnitude()
+            return angle**2 + .0009*np.sum((q-guide)**2) + .0004*np.sum((q-home)**2)
+        result = minimize(objective, np.clip(seed, lower, upper), method="SLSQP",
+                          bounds=list(zip(lower, upper)),
+                          constraints=[{"type": "eq", "fun": pos, "jac": jac}],
+                          options={"maxiter": 70, "ftol": 1e-9})
+        p, r = fk(result.x)
+        pos_error = float(np.linalg.norm(p-p_goal))
+        rot_error = float(Rotation.from_matrix(r.T @ r_goal).magnitude())
+        return result.x, {"pos_err_m": pos_error, "rot_err_rad": rot_error,
+                          "evaluations": int(result.nit), "converged": bool(result.success and pos_error < .002
+                          and rot_error <= math.radians(12)), "position_priority": True}
+
     def solve_poses(
         self,
         p_left: npt.ArrayLike,
@@ -538,6 +639,7 @@ class G1ArmIK7DoF:
         anchor20: npt.ArrayLike,
         seed16: npt.ArrayLike,
         previous16: npt.ArrayLike | None = None,
+        *, position_priority: bool = False,
     ) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
         """Plan (H, 16) joint knots for an anchored 20D REL_EEF_ROT6D action chunk."""
         chunk = np.asarray(actions, dtype=np.float64)
@@ -565,12 +667,29 @@ class G1ArmIK7DoF:
         total_evals = 0
         all_converged = True
         last_diags: list[dict[str, Any]] = []
+        row_diagnostics = []
+        fallback_count = 0
 
         for row_idx, ((p_l, r_l, g_l), (p_r, r_r, g_r)) in enumerate(goals):
             q_prev_l = None if q_prev is None else q_prev[0:7]
             q_prev_r = None if q_prev is None else q_prev[8:15]
             q_l, diag_l = self._solve_arm(0, p_l, r_l, q_seed[0:7], use_continuity=True, q_prev_arm=q_prev_l)
             q_r, diag_r = self._solve_arm(1, p_r, r_r, q_seed[8:15], use_continuity=True, q_prev_arm=q_prev_r)
+            if position_priority:
+                for arm_idx, pos, rot, arm_seed, arm_prev, candidate, diag in (
+                    (0, p_l, r_l, q_seed[:7], q_prev_l, q_l, diag_l),
+                    (1, p_r, r_r, q_seed[8:15], q_prev_r, q_r, diag_r),
+                ):
+                    bounds = self._arm_bounds[arm_idx]
+                    near_limit = np.min(np.abs(candidate[:, None] - bounds)) < .08
+                    if not diag["converged"] or near_limit:
+                        candidate, diag = self._solve_position_priority(arm_idx, pos, rot, arm_seed, arm_prev)
+                        fallback_count += 1
+                    if arm_idx == 0:
+                        q_l, diag_l = candidate, diag
+                    else:
+                        q_r, diag_r = candidate, diag
+            row_diagnostics.append([diag_l, diag_r])
             knots[row_idx, 0:7] = q_l
             knots[row_idx, 7] = g_l
             knots[row_idx, 8:15] = q_r
@@ -591,6 +710,8 @@ class G1ArmIK7DoF:
             "evaluations": int(total_evals),
             "converged": bool(all_converged),
             "last_row": last_diags,
+            "rows": row_diagnostics,
+            "position_priority_count": fallback_count,
         }
         return knots, stationary, metrics
 
@@ -718,8 +839,10 @@ class FOHChunkPlayer:
         *,
         recovery: bool = False,
         speed: float = 1.0,
+        extrapolate: bool = True,
     ) -> None:
         self.period = float(period)
+        self.extrapolate = extrapolate
         self.speed = float(speed)
         if not np.isfinite(self.speed) or not (0.25 <= self.speed <= 1.0):
             raise ValueError(f"FOH speed must be between 0.25 and 1.0, got {speed}")
@@ -927,7 +1050,7 @@ class FOHChunkPlayer:
             self._connected = True
         else:
             prev_row = c.targets[self._row - 1]
-            end = start + (start - prev_row)
+            end = start + (start - prev_row) if self.extrapolate else start.copy()
             self._extrapolating = True
             self._underflows += 1
 

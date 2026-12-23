@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import math
+from typing import Any
+
 import numpy as np
 import numpy.typing as npt
 
@@ -18,6 +21,7 @@ R_G1_TCP_FROM_YAM_GRASP: np.ndarray = np.array(
 
 T_MOUNT_TO_TCP_OFFSET: np.ndarray = np.array([0.14646, 0.0, 0.0], dtype=np.float64)
 T_TCP_TO_GRASP_OFFSET: np.ndarray = np.array([0.026, 0.0, 0.0], dtype=np.float64)
+T_MOUNT_TO_GRASP_OFFSET = T_MOUNT_TO_TCP_OFFSET + T_TCP_TO_GRASP_OFFSET
 
 MJ_GRIP_OPEN: float = 0.85
 MJ_GRIP_CLOSED: float = 1.703
@@ -111,6 +115,32 @@ def sdk_width_to_ora_grip(width_m: float) -> float:
     return float(np.clip(1.0 - w / SDK_GRIP_WIDTH_MAX, 0.0, 1.0))
 
 
+def wbc_mount_poses(frame: dict[str, Any]) -> np.ndarray:
+    """Read both SDK mount poses in the configured WBC command reference frame."""
+    poses = frame.get("wbc_poses")
+    if not frame.get("feedback_valid", True) or not frame.get("wbc_ready", True) or not isinstance(poses, dict):
+        raise ValueError("Track 1 requires valid WBC feedback")
+    mounts = np.empty((2, 7), dtype=np.float64)
+    for index, key in enumerate(("lee_pose", "ree_pose")):
+        pose = np.asarray(poses.get(key), dtype=np.float64)
+        if pose.shape != (7,) or not np.isfinite(pose).all():
+            raise ValueError(f"Invalid WBC {key}: expected seven finite values")
+        norm = float(np.linalg.norm(pose[3:]))
+        if not math.isfinite(norm) or norm < 1e-6:
+            raise ValueError(f"Invalid WBC {key} quaternion")
+        mounts[index] = pose
+        mounts[index, 3:] /= norm
+    return mounts
+
+
+def wbc_pose_error(mounts: np.ndarray, target: np.ndarray) -> tuple[float, float]:
+    """Largest translation (m) and shortest rotation (rad) over arms and samples."""
+    distance = np.linalg.norm(mounts[..., :3] - target[..., :3], axis=-1)
+    dots = np.sum(mounts[..., 3:] * target[..., 3:], axis=-1)
+    angle = 2 * np.arccos(np.clip(np.abs(dots), 0., 1.))
+    return float(distance.max()), float(angle.max())
+
+
 def tcp_pose_to_mount_pose(p_tcp: npt.ArrayLike, r_tcp: npt.ArrayLike) -> tuple[np.ndarray, np.ndarray]:
     """Convert *_gripper_tcp_link pose to *_arm_end_effector_mount_link pose."""
     p = np.asarray(p_tcp, dtype=np.float64)
@@ -131,7 +161,7 @@ def grasp_pose_to_mount_pose(p_grasp: npt.ArrayLike, r_grasp: npt.ArrayLike) -> 
         raise ValueError(f"p_grasp must be finite with shape (3,), got {p.shape}")
     if r.shape != (3, 3) or not np.all(np.isfinite(r)):
         raise ValueError(f"r_grasp must be finite with shape (3, 3), got {r.shape}")
-    p_mount = p - r @ (T_MOUNT_TO_TCP_OFFSET + T_TCP_TO_GRASP_OFFSET)
+    p_mount = p - r @ T_MOUNT_TO_GRASP_OFFSET
     return p_mount, r.copy()
 
 

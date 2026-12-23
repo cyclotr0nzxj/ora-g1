@@ -110,22 +110,54 @@
     "right_rotate_deg": 0
   },
   "track1_wbc": {
+    "z_table_sdk_m": 0.7156,
     "ee_frames": [
       "left_arm_end_effector_mount_link",
       "right_arm_end_effector_mount_link"
     ],
     "reference_frames": [
-      "base_link",
-      "base_link"
+      "world",
+      "world"
     ],
     "require_wbc_poses_nonempty": true,
     "leg_drift_fault_rad": 0.03,
     "head_drift_fault_rad": 0.03,
     "gripper_velocity_mps": 0.1,
-    "gripper_effort": 10.0
+    "gripper_effort": 10.0,
+    "home_profiles": {
+      "raised": {
+        "ee_frames": [
+          "left_arm_end_effector_mount_link",
+          "right_arm_end_effector_mount_link"
+        ],
+        "reference_frames": [
+          "world",
+          "world"
+        ],
+        "lee_pose": [
+          0.30555393171022005,
+          0.32058718803239405,
+          1.0698628060382944,
+          0.02756624958586024,
+          0.2622704592136459,
+          -0.07673258224171356,
+          0.9615437685982642
+        ],
+        "ree_pose": [
+          0.3132524664132021,
+          -0.31048962682678977,
+          1.0712859921566695,
+          -0.03305509454576209,
+          0.26961625112425497,
+          0.10022286367391649,
+          0.9571676005022699
+        ]
+      }
+    }
   },
   "guardrails": {
     "z_margin": 0.05,
+    "track1_finger_clearance_m": 0.01,
     "max_tcp_step_m": 0.015,
     "max_joint_step_rad": 0.08,
     "workspace_x_min": 0.22,

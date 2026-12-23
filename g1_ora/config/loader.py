@@ -98,12 +98,16 @@ class Track1WbcConfig:
             "right_arm_end_effector_mount_link",
         ]
     )
-    reference_frames: list[str] = field(default_factory=lambda: ["base_link", "base_link"])
+    reference_frames: list[str] = field(default_factory=lambda: ["world", "world"])
     require_wbc_poses_nonempty: bool = True
     leg_drift_fault_rad: float = 0.03
     head_drift_fault_rad: float = 0.03
     gripper_velocity_mps: float = 0.1
     gripper_effort: float = 10.0
+    # Independent tabletop height in SDK world/base_link coordinates (None => fallback to z_table_g1).
+    z_table_sdk_m: float | None = None
+    # Operator-confirmed SDK mount poses, keyed by leg profile.
+    home_profiles: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 @dataclass
@@ -175,6 +179,27 @@ def _validate_station_config(cfg: StationConfig) -> None:
     wbc = cfg.track1_wbc
     if len(wbc.ee_frames) != 2 or len(wbc.reference_frames) != 2:
         raise ValueError("track1_wbc.ee_frames and reference_frames must each have length 2")
+    if wbc.z_table_sdk_m is not None:
+        if (
+            isinstance(wbc.z_table_sdk_m, bool)
+            or not isinstance(wbc.z_table_sdk_m, (int, float))
+            or not math.isfinite(float(wbc.z_table_sdk_m))
+            or not (0.1 < float(wbc.z_table_sdk_m) < 1.5)
+        ):
+            raise ValueError(
+                f"track1_wbc.z_table_sdk_m must be finite and in (0.1, 1.5), got {wbc.z_table_sdk_m!r}"
+            )
+    if not isinstance(wbc.home_profiles, dict):
+        raise ValueError("track1_wbc.home_profiles must be an object")
+    for name, home in wbc.home_profiles.items():
+        if name not in cfg.leg_profiles or not isinstance(home, dict):
+            raise ValueError(f"Invalid Track 1 Home profile {name!r}")
+        for key in ("lee_pose", "ree_pose"):
+            pose = home.get(key)
+            if (not isinstance(pose, list) or len(pose) != 7
+                    or not all(type(x) in (int, float) and math.isfinite(x) for x in pose)
+                    or not math.isclose(math.hypot(*pose[3:]), 1.0, abs_tol=1e-4)):
+                raise ValueError(f"Invalid Track 1 Home {name!r} {key} (expected XYZ and unit xyzw)")
 
 
 def _build_head_camera(raw: dict[str, Any] | None) -> HeadCameraConfig:
@@ -213,6 +238,13 @@ def _build_track1_wbc(raw: dict[str, Any] | None) -> Track1WbcConfig:
     defaults = Track1WbcConfig()
     if raw is None:
         return defaults
+    raw_z_sdk = raw.get("z_table_sdk_m", defaults.z_table_sdk_m)
+    if raw_z_sdk is not None and (
+        isinstance(raw_z_sdk, bool) or not isinstance(raw_z_sdk, (int, float))
+    ):
+        raise ValueError(
+            f"track1_wbc.z_table_sdk_m must be a number or null, got {raw_z_sdk!r}"
+        )
     return Track1WbcConfig(
         ee_frames=[str(s) for s in raw.get("ee_frames", defaults.ee_frames)],
         reference_frames=[str(s) for s in raw.get("reference_frames", defaults.reference_frames)],
@@ -223,6 +255,8 @@ def _build_track1_wbc(raw: dict[str, Any] | None) -> Track1WbcConfig:
         head_drift_fault_rad=float(raw.get("head_drift_fault_rad", defaults.head_drift_fault_rad)),
         gripper_velocity_mps=float(raw.get("gripper_velocity_mps", defaults.gripper_velocity_mps)),
         gripper_effort=float(raw.get("gripper_effort", defaults.gripper_effort)),
+        z_table_sdk_m=None if raw_z_sdk is None else float(raw_z_sdk),
+        home_profiles=raw.get("home_profiles", defaults.home_profiles),
     )
 
 

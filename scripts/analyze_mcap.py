@@ -33,7 +33,7 @@ STRIDE_MS = (STRIDE_ROWS / CONTROL_HZ) * 1000.0  # 133.33 ms
 CHUNK_PLAY_1X_MS = (CHUNK_ROWS / CONTROL_HZ) * 1000.0  # 166.67 ms
 STATION_MS = 20.0
 SAFETY_FACTOR = 1.1
-MIN_SPEED = 0.25
+MIN_SPEED = 0.10
 MAX_SPEED = 1.0
 
 
@@ -86,11 +86,16 @@ def analyze_file(path: str | Path) -> dict[str, Any]:
     prompts: list[str] = []
     reasoning: list[dict[str, Any]] = []
     ui_speeds: list[float] = []
+    planned_speeds: list[float] = []
     fault_events: list[dict[str, Any]] = []
     error_events: int = 0
 
     obs_ts: dict[int, int] = {}
     action_chunk_seen = 0
+    policy_action_count = 0
+    rejected_actions: list[dict[str, Any]] = []
+    skipped_actions: list[dict[str, Any]] = []
+    corrected_actions: list[dict[str, Any]] = []
     server_total_ms: list[float] = []
     server_prepare_ms: list[float] = []
     server_generate_ms: list[float] = []
@@ -102,7 +107,11 @@ def analyze_file(path: str | Path) -> dict[str, Any]:
     chunk_exec_ms: list[float] = []
     camera_fps_samples: list[float] = []
     last_underflows: int | None = None
+    first_underflows: int | None = None
     last_faults: int | None = None
+    full_tracking: list[float] = []
+    full_lead: list[float] = []
+    sdk_rejected = 0
 
     state_ts: list[float] = []
     state_q: list[np.ndarray] = []
@@ -124,6 +133,7 @@ def analyze_file(path: str | Path) -> dict[str, Any]:
         topics = [
             "/episode",
             "/execution",
+            "/observation",
             "/policy/observation",
             "/policy/action",
             "/policy/reasoning",
@@ -160,12 +170,27 @@ def analyze_file(path: str | Path) -> dict[str, Any]:
             except Exception:
                 continue
 
-            if ch.topic == "/policy/observation":
+            if ch.topic == "/observation":
+                count = (d.get("metrics") or {}).get("underflows")
+                if first_underflows is None and isinstance(count, (int, float)):
+                    first_underflows = int(count)
+            elif ch.topic == "/policy/observation":
                 seq = d.get("observation_seq")
                 rx = d.get("received_monotonic_ns")
                 if seq is not None and rx is not None:
                     obs_ts[int(seq)] = int(rx)
             elif ch.topic == "/policy/action":
+                policy_action_count += 1
+                diag = d.get("diagnostics") or {}
+                if track is None and diag.get("track"):
+                    track = str(diag["track"])
+                if d.get("rejected"):
+                    rejected_actions.append({k: d.get(k) for k in ("id", "turn_id", "observation_seq", "reason", "diagnostics")})
+                elif not d.get("skipped"):
+                    if diag.get("z_corrections"):
+                        corrected_actions.append({"id": d.get("id"), "corrections": diag["z_corrections"]})
+                    if isinstance(diag.get("speed"), (int, float)):
+                        planned_speeds.append(diag["speed"])
                 spd = d.get("speed")
                 if isinstance(spd, (int, float)) and math.isfinite(float(spd)):
                     ui_speeds.append(float(spd))
@@ -188,6 +213,9 @@ def analyze_file(path: str | Path) -> dict[str, Any]:
                         chunk_exec_ms.append((t_ns - chunk_starts[float(cid)]) / 1e6)
                     metrics = d.get("metrics") or {}
                     if isinstance(metrics, dict):
+                        if metrics.get("skipped"):
+                            skipped_actions.append({"id": d.get("id"), "reason": metrics["skipped"],
+                                                    "diagnostics": metrics.get("anchor_diagnostics")})
                         if track is None and metrics.get("track") is not None:
                             track = str(metrics["track"])
                         if batch is None and metrics.get("batch") is not None:
@@ -209,7 +237,23 @@ def analyze_file(path: str | Path) -> dict[str, Any]:
                 data = d.get("data") or {}
                 if not isinstance(data, dict):
                     continue
-                if ev == "start":
+                if ev == "g1_control":
+                    if isinstance(data.get("faults"), list):
+                        last_faults = len(data["faults"])
+                    for ack in data.get("sdk") or []:
+                        reply = ack.get("reply") or {}
+                        if ack.get("error") or not reply.get("ok"):
+                            sdk_rejected += 1
+                    if data.get("feedback_valid") and data.get("active") and track != "track1":
+                        q = np.asarray(data.get("measured_q16"), dtype=float)
+                        plan = np.asarray(data.get("planned_q16"), dtype=float)
+                        sent = np.asarray(data.get("accepted_q16"), dtype=float)
+                        arms = np.r_[0:7, 8:15]
+                        if q.shape == plan.shape == sent.shape == (16,):
+                            full_tracking.extend(np.abs(plan[arms]-q[arms]).tolist())
+                            if not data.get("batch"):
+                                full_lead.extend(np.abs(sent[arms]-q[arms]).tolist())
+                elif ev == "start":
                     if data.get("station"):
                         station_name = str(data["station"])
                 elif ev == "start_episode":
@@ -254,20 +298,28 @@ def analyze_file(path: str | Path) -> dict[str, Any]:
 
     ui_speed_med = float(np.median(ui_speeds)) if ui_speeds else None
     eff_speed = (CHUNK_PLAY_1X_MS / exec_stats["p50"]) if (exec_stats and exec_stats["p50"] > 0) else None
-    silent_speed_cap = bool(
-        ui_speed_med is not None and eff_speed is not None and ui_speed_med > eff_speed + 0.05
-    )
+    planned_speed = float(np.median(planned_speeds)) if planned_speeds else None
+    # Extra WBC subdivisions extend playback, even when the station accepted the UI speed.
+    cap_reference = planned_speed if planned_speed is not None else eff_speed
+    silent_speed_cap = bool(ui_speed_med is not None and cap_reference is not None
+                            and ui_speed_med > cap_reference + (1e-6 if planned_speed is not None else 0.05))
 
+    # A station-only recording may have no model events, especially on submit failures.
+    action_chunk_seen = max(action_chunk_seen, policy_action_count)
+    episode_underflows = (last_underflows - (first_underflows or 0)
+                           if last_underflows is not None else None)
+    if episode_underflows is not None and episode_underflows < 0:
+        episode_underflows = None
     underflow_ratio = (
-        (float(last_underflows) / float(action_chunk_seen))
-        if (last_underflows is not None and action_chunk_seen > 0)
+        (float(episode_underflows) / float(action_chunk_seen))
+        if (episode_underflows is not None and action_chunk_seen > 0)
         else None
     )
 
     rec_p50 = _recommended_speed(e2e_stats["p50"] if e2e_stats else None)
     rec_p90 = _recommended_speed(e2e_stats["p90"] if e2e_stats else None)
     feasibility = {}
-    for target_s in (0.35, 0.40, 0.50):
+    for target_s in (0.15, 0.25, 0.35, 0.40, 0.50):
         budget = _speed_budget_ms(target_s)
         p50_val = e2e_stats["p50"] if e2e_stats else None
         feasibility[f"{target_s:.2f}x"] = {
@@ -350,7 +402,11 @@ def analyze_file(path: str | Path) -> dict[str, Any]:
         "reasoning_count": len(reasoning),
         "reasoning": reasoning,
         "action_chunks": action_chunk_seen,
+        "rejected_actions": rejected_actions,
+        "skipped_actions": skipped_actions,
+        "corrected_actions": corrected_actions,
         "error_events": error_events,
+        "sdk_rejected_commands": sdk_rejected,
         "final_faults": last_faults,
         "latency_ms": {
             "server_total": srv_stats,
@@ -363,10 +419,13 @@ def analyze_file(path: str | Path) -> dict[str, Any]:
         },
         "speed": {
             "ui_requested_median": ui_speed_med,
+            "planned_median": planned_speed,
             "ui_requested_unique": sorted({round(x, 3) for x in ui_speeds}),
             "effective_inferred": eff_speed,
             "silent_speed_cap": silent_speed_cap,
-            "underflows": last_underflows,
+            "underflows": episode_underflows,
+            "underflows_start": first_underflows,
+            "underflows_end": last_underflows,
             "underflow_ratio": underflow_ratio,
             "recommended_p50": rec_p50,
             "recommended_p90": rec_p90,
@@ -375,6 +434,8 @@ def analyze_file(path: str | Path) -> dict[str, Any]:
         "camera_fps": fps_stats,
         "smoothness": {
             "samples": len(state_q),
+            "full_planned_tracking_rad": _stats(full_tracking),
+            "full_sdk_accepted_lead_rad": _stats(full_lead),
             "tracking_error": tracking_stats,
             "cmd_flat_possible_track1": track1_flat_cmd,
             "velocity": vel_metrics,
@@ -404,6 +465,17 @@ def print_report(rep: dict[str, Any]) -> None:
         f"CHUNKS   : {rep['action_chunks']} | reasoning={rep['reasoning_count']} | "
         f"errors={rep['error_events']} | final_faults={rep['final_faults']}"
     )
+    for kind in ("rejected", "skipped", "corrected"):
+        for item in rep[kind + "_actions"]:
+            print(f"  {kind} id={item['id']}  {item.get('reason', item.get('corrections'))}")
+            diag = item.get("diagnostics") or {}
+            if diag.get("source"):
+                print(f"    anchor={diag['source']} job={diag.get('source_job')} "
+                      f"hold error={diag.get('hold_error_mm')} mm / {diag.get('hold_error_deg')} deg")
+            if diag.get("failure"):
+                print(f"    failed sample {diag['failure']}")
+    if rep.get("sdk_rejected_commands"):
+        print(f"SDK rejected commands: {rep['sdk_rejected_commands']}")
     if rep["reasoning"]:
         print("REASONING:")
         for r in rep["reasoning"]:
@@ -426,10 +498,12 @@ def print_report(rep: dict[str, Any]) -> None:
     ui_s = f"{sp['ui_requested_median']:.2f}x" if sp["ui_requested_median"] is not None else "n/a"
     eff_s = f"{sp['effective_inferred']:.2f}x" if sp["effective_inferred"] is not None else "n/a"
     print(f"  UI requested speed      : {ui_s} (unique: {sp['ui_requested_unique']})")
+    if sp["planned_median"] is not None:
+        print(f"  Planned speed (p50)     : {sp['planned_median']:.2f}x")
     print(f"  Effective speed (p50)   : {eff_s} (from 166.7 ms / chunk_exec_p50)")
     if sp["silent_speed_cap"]:
         print(
-            f"  [WARNING] Silent speed cap detected! UI requested {ui_s} but station ran at ~{eff_s} "
+            f"  [WARNING] Silent speed cap detected! UI requested {ui_s} "
             "(check run_g1_station.py --max-speed-scale)."
         )
     uf = sp["underflows"]
@@ -440,14 +514,15 @@ def print_report(rep: dict[str, Any]) -> None:
             f"  Camera FPS              : min={rep['camera_fps']['min']:.1f}  "
             f"p50={rep['camera_fps']['p50']:.1f} FPS"
         )
-    rec50 = f"{sp['recommended_p50']:.2f}x" if sp["recommended_p50"] is not None else "<0.25x (too slow)"
-    rec90 = f"{sp['recommended_p90']:.2f}x" if sp["recommended_p90"] is not None else "<0.25x (too slow)"
+    fallback = f"<{MIN_SPEED:.2f}x (too slow)" if lat["e2e_obs_to_action"] else "n/a"
+    rec50 = f"{sp['recommended_p50']:.2f}x" if sp["recommended_p50"] is not None else fallback
+    rec90 = f"{sp['recommended_p90']:.2f}x" if sp["recommended_p90"] is not None else fallback
     print(f"  Recommended speed       : p50={rec50} | p90={rec90}")
     feas_parts = []
     for k, v in sp["feasibility"].items():
         tag = "OK(p90)" if v["p90_ok"] else ("OK(p50)" if v["p50_ok"] else "NO")
         feas_parts.append(f"{k}<={v['budget_e2e_ms']:.0f}ms:{tag}")
-    print(f"  Target feasibility      : {' | '.join(feas_parts)}")
+    print(f"  Target feasibility      : {' | '.join(feas_parts) if lat['e2e_obs_to_action'] else 'n/a'}")
 
     sm = rep["smoothness"]
     print("\n[Tracking & Motion Smoothness]")

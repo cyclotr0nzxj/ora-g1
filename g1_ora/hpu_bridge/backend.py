@@ -18,6 +18,8 @@ import numpy as np
 LEFT_ARM_NAMES: Tuple[str, ...] = tuple("left_arm_joint%d" % i for i in range(1, 8))
 RIGHT_ARM_NAMES: Tuple[str, ...] = tuple("right_arm_joint%d" % i for i in range(1, 8))
 CAMERA_KEYS: Tuple[str, str, str] = ("top", "left_wrist", "right_wrist")
+VALID_JOINT_GROUPS: Tuple[str, ...] = ("leg", "head", "left_arm", "right_arm")
+GROUP_DOF: Dict[str, int] = {"leg": 5, "head": 2, "left_arm": 7, "right_arm": 7}
 
 DEFAULT_LEG_Q: List[float] = [0.65, 1.60, 0.95, 0.0, 0.0]
 DEFAULT_HEAD_Q: List[float] = [0.0, 0.45]
@@ -338,6 +340,17 @@ class RobotHardwareBackend(ABC):
         """Move dual arms slowly to a target 14-DoF joint configuration."""
 
     @abstractmethod
+    def set_group_positions(
+        self,
+        group: str,
+        positions: Sequence[float],
+        speed_rad_s: float = 0.08,
+        timeout_s: float = 20.0,
+        is_blocking: bool = True,
+    ) -> Dict[str, Any]:
+        """Move a single SDK joint group ('leg', 'head', 'left_arm', 'right_arm') slowly to target radians."""
+
+    @abstractmethod
     def set_gripper_command(
         self,
         side: str,
@@ -378,6 +391,7 @@ class GalbotSdkBackend(RobotHardwareBackend):
         self._started = False
         self._cached_device_info: Optional[Any] = None
         self._cached_device_error: Optional[str] = None
+        self._last_valid_state: Optional[Dict[str, Any]] = None
 
     def start(self) -> None:
         if self._started:
@@ -526,11 +540,25 @@ class GalbotSdkBackend(RobotHardwareBackend):
         else:
             vals = list(res) if res is not None else []
         out = [float(x) for x in vals]
-        if len(out) < expected_len:
-            out.extend([0.0] * (expected_len - len(out)))
-        return out[:expected_len]
+        if len(out) != expected_len or not all(math.isfinite(v) for v in out):
+            raise ValueError("invalid %s joint feedback" % group_name)
+        return out
 
     def get_state(self) -> Dict[str, Any]:
+        try:
+            state = self._sample_state()
+            self._last_valid_state = state
+            return state
+        except Exception as exc:
+            state = dict(self._last_valid_state or {
+                "left_arm": [], "right_arm": [], "leg_q": [], "head_q": [],
+                "gripper_widths_m": [], "wbc_poses": {}, "feedback_ts": None,
+                "wbc_ready": False,
+            })
+            state.update(feedback_valid=False, feedback_error=str(exc))
+            return state
+
+    def _sample_state(self) -> Dict[str, Any]:
         robot = self._require_robot()
         left_arm = self._read_group_positions("left_arm", 7)
         right_arm = self._read_group_positions("right_arm", 7)
@@ -539,14 +567,11 @@ class GalbotSdkBackend(RobotHardwareBackend):
 
         widths: List[float] = []
         for ee in ("left_gripper", "right_gripper"):
-            try:
-                gs = robot.get_gripper_state(ee)
-                w = getattr(gs, "width", None)
-                if w is None and isinstance(gs, dict):
-                    w = gs.get("width", 0.0)
-                widths.append(float(w if w is not None else 0.0))
-            except Exception:
-                widths.append(0.0)
+            gs = robot.get_gripper_state(ee)
+            w = gs.get("width") if isinstance(gs, dict) else getattr(gs, "width", None)
+            if w is None or not math.isfinite(float(w)) or not 0.0 <= float(w) <= 0.12:
+                raise ValueError("invalid %s width feedback" % ee)
+            widths.append(float(w))
 
         wbc_raw: Dict[str, Any] = {}
         try:
@@ -569,6 +594,7 @@ class GalbotSdkBackend(RobotHardwareBackend):
             "gripper_widths_m": widths,
             "wbc_poses": {"lee_pose": lee, "ree_pose": ree, "head_pose": head_p},
             "feedback_ts": time.monotonic(),
+            "feedback_valid": True,
             "wbc_ready": wbc_ready,
         }
 
@@ -666,6 +692,29 @@ class GalbotSdkBackend(RobotHardwareBackend):
             timeout_s=float(timeout_s),
         )
         return {"status": _status_summary(status)}
+
+    def set_group_positions(
+        self,
+        group: str,
+        positions: Sequence[float],
+        speed_rad_s: float = 0.08,
+        timeout_s: float = 20.0,
+        is_blocking: bool = True,
+    ) -> Dict[str, Any]:
+        if group not in GROUP_DOF:
+            raise ValueError("Invalid joint group %r (expected one of %s)" % (group, VALID_JOINT_GROUPS))
+        expected = GROUP_DOF[group]
+        if len(positions) != expected:
+            raise ValueError("Group %r expects %d joint values, got %d" % (group, expected, len(positions)))
+        robot = self._require_robot()
+        status = robot.set_joint_positions(
+            [float(x) for x in positions],
+            [group],
+            is_blocking=bool(is_blocking),
+            speed_rad_s=float(speed_rad_s),
+            timeout_s=float(timeout_s),
+        )
+        return {"status": _status_summary(status), "group": group}
 
     def set_gripper_command(
         self,
@@ -925,6 +974,42 @@ class MockG1Backend(RobotHardwareBackend):
                 }
             )
         return {"status": "SUCCESS"}
+
+    def set_group_positions(
+        self,
+        group: str,
+        positions: Sequence[float],
+        speed_rad_s: float = 0.08,
+        timeout_s: float = 20.0,
+        is_blocking: bool = True,
+    ) -> Dict[str, Any]:
+        if group not in GROUP_DOF:
+            raise ValueError("Invalid joint group %r (expected one of %s)" % (group, VALID_JOINT_GROUPS))
+        expected = GROUP_DOF[group]
+        if len(positions) != expected:
+            raise ValueError("Group %r expects %d joint values, got %d" % (group, expected, len(positions)))
+        vals = [float(x) for x in positions]
+        with self._lock:
+            if group == "leg":
+                self._leg_q = vals
+            elif group == "head":
+                self._head_q = vals
+            elif group == "left_arm":
+                self._left_arm = vals
+            elif group == "right_arm":
+                self._right_arm = vals
+            self._command_log.append(
+                {
+                    "op": "set_group_positions",
+                    "ts": time.monotonic(),
+                    "group": group,
+                    "positions": vals,
+                    "speed_rad_s": float(speed_rad_s),
+                    "timeout_s": float(timeout_s),
+                    "is_blocking": bool(is_blocking),
+                }
+            )
+        return {"status": "SUCCESS", "group": group}
 
     def set_gripper_command(
         self,

@@ -4,6 +4,7 @@
 Modes:
   status           Print live leg/head/torso/EE/fingertip heights vs g1_station.json.
   capture-pose     Sample settled live leg_q & head_q (and optional open home q16).
+  capture-wbc-home Preview the settled SDK mount poses. With --write, confirm before saving.
   probe-table      Measure z_table_g1 from tape height (--table-height-m) or fingertip touch (--arm).
   sweep-head-view  Rectify a live head fisheye frame across tilt angles and save a 2x2 grid.
 
@@ -39,10 +40,10 @@ for _p in (str(_REPO_ROOT), str(_ORA_ROOT)):
 
 from g1_ora.config.loader import DEFAULT_CONFIG_PATH, StationConfig, load_station_config  # noqa: E402
 from g1_ora.hpu_bridge.protocol import HpuBridgeClient  # noqa: E402
-from g1_ora.kinematics.frame_align import sdk_width_to_ora_grip  # noqa: E402
+from g1_ora.kinematics.frame_align import sdk_width_to_ora_grip, wbc_mount_poses, wbc_pose_error  # noqa: E402
 from g1_ora.kinematics.ik_7dof import G1ArmIK7DoF  # noqa: E402
 from g1_ora.sim.scene import set_pose_and_sync_state  # noqa: E402
-from g1_ora.vision.camera_align import build_head_rectify_maps, rectify_coverage_ratio  # noqa: E402
+from g1_ora.vision.camera_align import G1CameraPipeline, build_head_rectify_maps, rectify_coverage_ratio  # noqa: E402
 
 POSE_STD_LIMIT_RAD = 0.005
 PROBE_STD_LIMIT_M = 0.003
@@ -109,6 +110,8 @@ def sample_live_pose(
     client: HpuBridgeClient,
     samples: int = 15,
     timeout_s: float = 5.0,
+    *,
+    capture_wbc: bool = False,
 ) -> dict[str, Any]:
     """Collect ``samples`` distinct state packets (falling back to frames) without writing."""
     target = max(1, int(samples))
@@ -117,6 +120,8 @@ def sample_live_pose(
     head_list: list[np.ndarray] = []
     q16_list: list[np.ndarray] = []
     width_list: list[np.ndarray] = []
+    mounts: list[np.ndarray] = []
+    last_feedback = None
     last_marker: tuple[str, Any] | None = None
 
     while len(leg_list) < target and time.monotonic() < deadline:
@@ -134,6 +139,14 @@ def sample_live_pose(
             time.sleep(0.005)
             continue
         last_marker = marker
+        if capture_wbc:
+            if pkt.get("faults") or pkt.get("held"):
+                raise RuntimeError("Cannot record Track 1 Home while the bridge is held or faulted")
+            stamp = pkt.get("feedback_ts")
+            if stamp is None or not math.isfinite(stamp) or (last_feedback is not None and stamp <= last_feedback):
+                continue
+            mounts.append(wbc_mount_poses(pkt))
+            last_feedback = stamp
         leg_q = np.asarray(pkt["leg_q"], dtype=np.float64).reshape(5)
         head_q = np.asarray(pkt["head_q"], dtype=np.float64).reshape(2)
         q16, widths = _telemetry_to_q16(pkt)
@@ -165,6 +178,7 @@ def sample_live_pose(
         "head_samples": head_arr,
         "arm_std_max": float(np.max(np.std(q16_arr[:, arm_indices], axis=0))) if len(q16_arr) > 1 else 0.0,
         "gripper_widths_m": np.mean(width_arr, axis=0),
+        "wbc_samples": mounts,
     }
 
 
@@ -233,9 +247,8 @@ def update_station_config_json(config_path: Path, updates: dict[str, Any]) -> di
         tmp.write(text)
         tmp_path = Path(tmp.name)
     try:
+        load_station_config(tmp_path)
         tmp_path.replace(path)
-        # Validate resulting file against StationConfig schema.
-        load_station_config(path)
     except Exception:
         if tmp_path.exists():
             tmp_path.unlink(missing_ok=True)
@@ -310,6 +323,37 @@ def _run_status(client: HpuBridgeClient, cfg: StationConfig, profile: str, sampl
         f"(above z_table: {fk['right_finger_min_z_m'] - z_table:+.4f} m)"
     )
     print(f"z_table_g1   = {z_table:.4f} m  (z_floor = {z_table + z_margin:.4f} m, z_margin = {z_margin:.4f} m)")
+    return 0
+
+
+def _run_capture_wbc_home(client: HpuBridgeClient, cfg: StationConfig, path: Path,
+                          profile: str, samples: int, write: bool) -> int:
+    if profile not in cfg.leg_profiles or samples < 2:
+        raise ValueError("Track 1 Home requires a known leg profile and at least two samples")
+    pose = sample_live_pose(client, samples=samples, capture_wbc=True)
+    if pose["count"] != samples:
+        raise TimeoutError("Insufficient distinct SDK samples for Track 1 Home")
+    mounts = np.stack(pose["wbc_samples"])
+    # Keep a single synchronized pair. Averaging q and -q can cancel a valid quaternion.
+    target = mounts[-1]
+    distance, angle = wbc_pose_error(mounts, target)
+    if distance > 0.002 or angle > math.radians(1):
+        raise RuntimeError("SDK mount poses are moving. Wait for both arms to settle")
+    home = {
+        "ee_frames": cfg.track1_wbc.ee_frames,
+        "reference_frames": cfg.track1_wbc.reference_frames,
+        "lee_pose": target[0].tolist(),
+        "ree_pose": target[1].tolist(),
+    }
+    print(f"Track 1 Home [{profile}] {json.dumps(home, indent=2)}")
+    if not write:
+        print("[DRY-RUN] Use --write to confirm and save this profile")
+        return 0
+    if input(f"Confirm the displayed Home for {profile} in {path}. Type HOME to save: ").strip() != "HOME":
+        print("Cancelled")
+        return 1
+    update_station_config_json(path, {"track1_wbc": {"home_profiles": {profile: home}}})
+    print(f"[SAVED] Track 1 Home [{profile}] in {path}")
     return 0
 
 
@@ -528,7 +572,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument(
         "--mode",
         default="status",
-        choices=("status", "capture-pose", "probe-table", "sweep-head-view"),
+        choices=("status", "capture-pose", "capture-wbc-home", "probe-table", "sweep-head-view",
+                 "validate-head-projection"),
         help="Calibration mode (all strictly read-only)",
     )
     p.add_argument("--hpu-url", default=None, help="HPU bridge TCP URL (default from g1_station.json)")
@@ -542,6 +587,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--f-new", type=float, default=None, help="In sweep-head-view, override rectified focal length")
     p.add_argument("--set-head-tilt", type=float, default=None, help="In sweep-head-view, persist chosen tilt_down_deg")
     p.add_argument("--save-dir", default=None, help="Directory to save head_view_sweep.png")
+    p.add_argument("--landmarks-json", type=Path, help="Offline file with points_base, pixels, T_base_from_cam_opt")
     p.add_argument("--write", action="store_true", help="Persist updates into g1_station.json (default dry-run)")
     return p.parse_args(argv)
 
@@ -550,6 +596,23 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     config_path = Path(args.config)
     cfg = load_station_config(config_path)
+    if args.mode == "validate-head-projection":
+        if args.landmarks_json is None:
+            raise ValueError("--landmarks-json is required")
+        measurements = json.loads(args.landmarks_json.read_text())
+        pipeline = G1CameraPipeline.from_config(cfg)
+        calibration = pipeline.top.calib
+        if "pixels_raw" in measurements:
+            pixels = cv2.fisheye.undistortPoints(
+                np.asarray(measurements["pixels_raw"], dtype=np.float64).reshape(-1, 1, 2),
+                calibration.K, calibration.D, R=pipeline.top.R_rect, P=pipeline.top.K_new,
+            ).reshape(-1, 2)
+        else:
+            pixels = measurements["pixels"]
+        report = pipeline.validate_top_projection(
+            measurements["points_base"], pixels, measurements["T_base_from_cam_opt"])
+        print(json.dumps(report, indent=2))
+        return 0
     profile = args.profile or cfg.leg_profile
     hpu_url = args.hpu_url or cfg.hpu_url
 
@@ -558,6 +621,8 @@ def main(argv: list[str] | None = None) -> int:
         client.wait_for_frame(timeout_s=6.0)
         if args.mode == "status":
             return _run_status(client, cfg, profile, args.samples)
+        if args.mode == "capture-wbc-home":
+            return _run_capture_wbc_home(client, cfg, config_path, profile, args.samples, args.write)
         if args.mode == "capture-pose":
             return _run_capture_pose(client, cfg, config_path, profile, args.samples, args.capture_home, args.write)
         if args.mode == "probe-table":
